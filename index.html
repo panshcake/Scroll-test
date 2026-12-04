@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>ScrollTest — Instagram Pre-Flight &amp; 3s Audition Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- jsPDF for direct client-side .pdf downloads on mobile & desktop -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <!-- TOP STUDIO INSPECTOR HEADER -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-mark" aria-hidden="true">
+        <span class="dot"></span><span class="dot"></span>
+        <span class="dot"></span><span class="dot"></span>
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">ScrollTest</span>
+        <span class="brand-badge">PRE-FLIGHT STUDIO</span>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <div class="workspace-selector" title="Switch or add local brand profile">
+        <span class="ws-label">Workspace</span>
+        <select id="workspaceSelect" aria-label="Brand Workspace"></select>
+        <button type="button" id="addWorkspaceBtn" class="icon-btn" title="New Brand Profile">+</button>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="theme-pill" role="group" aria-label="Canvas theme">
+        <button type="button" class="theme-btn active" data-theme-val="light">Light</button>
+        <button type="button" class="theme-btn" data-theme-val="dark">Dark</button>
+      </div>
+      <button type="button" id="exportPdfBtn" class="primary-btn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Export PDF</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MOBILE STEP NAVIGATION (Visible on screens < 960px) -->
+  <nav class="mobile-tabs" aria-label="Studio Sections">
+    <button type="button" class="m-tab active" data-pane="pane-setup">1. Setup</button>
+    <button type="button" class="m-tab" data-pane="pane-canvas">2. Simulator</button>
+    <button type="button" class="m-tab" data-pane="pane-audit">3. Audit &amp; PDF</button>
+  </nav>
+
+  <!-- THREE-COLUMN VISUVATE-STYLE STUDIO WORKSPACE -->
+  <main class="studio-grid">
+    <!-- LEFT PANE: LAYERS, FORMAT PRESETS & ASPECT RATIOS -->
+    <aside id="pane-setup" class="pane pane-left active-pane">
+      <div class="pane-header">
+        <span class="pane-title">01 / MEDIA &amp; FORMAT</span>
+        <span class="mono-tag" id="detectedSpecTag">No file loaded</span>
+      </div>
+
+      <!-- UPLOAD DROPZONE -->
+      <label for="mediaInput" class="upload-box" id="dropZone">
+        <input type="file" id="mediaInput" accept="video/*,image/*" multiple hidden />
+        <div class="upload-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        </div>
+        <div class="upload-copy">
+          <strong>Tap to upload Reel or Carousel</strong>
+          <span>MP4, MOV, JPG, PNG (up to 20 slides). Runs 100% on your device.</span>
+        </div>
+      </label>
+
+      <div class="demo-row">
+        <button type="button" id="loadSampleBtn" class="ghost-btn">Load Sample Preview</button>
+        <button type="button" id="clearMediaBtn" class="ghost-btn">Reset</button>
+      </div>
+
+      <!-- 7 FORMAT PRESETS -->
+      <div class="control-group">
+        <div class="group-label">
+          <span>Content Format (Reweights Rules)</span>
+        </div>
+        <div class="pill-grid" id="formatPills">
+          <button type="button" class="select-pill active" data-format="talking-head">Talking Head / Edu</button>
+          <button type="button" class="select-pill" data-format="cinematic">Cinematic / Textless</button>
+          <button type="button" class="select-pill" data-format="comedy">Comedy / POV Skit</button>
+          <button type="button" class="select-pill" data-format="transformation">Before &amp; After</button>
+          <button type="button" class="select-pill" data-format="product">Product / Local Spot</button>
+          <button type="button" class="select-pill" data-format="trend">Audio Sync / Trend</button>
+          <button type="button" class="select-pill" data-format="carousel">Carousel (Multi-Slide)</button>
+        </div>
+      </div>
+
+      <!-- ALL ALLOWED INSTAGRAM ASPECT RATIOS -->
+      <div class="control-group">
+        <div class="group-label">
+          <span>Aspect Ratio Frame</span>
+          <span class="mono-sub" id="ratioDimensionHint">1080 × 1920 px</span>
+        </div>
+        <div class="ratio-grid" id="ratioPills">
+          <button type="button" class="ratio-pill active" data-ratio="9:16">9:16<small>Reels</small></button>
+          <button type="button" class="ratio-pill" data-ratio="4:5">4:5<small>Portrait</small></button>
+          <button type="button" class="ratio-pill" data-ratio="3:4">3:4<small>Grid Native</small></button>
+          <button type="button" class="ratio-pill" data-ratio="1:1">1:1<small>Square</small></button>
+          <button type="button" class="ratio-pill" data-ratio="16:9">16:9<small>Wide</small></button>
+          <button type="button" class="ratio-pill" data-ratio="1.91:1">1.91:1<small>Landscape</small></button>
+        </div>
+      </div>
+
+      <!-- CREATIVE CONTEXT TOGGLES -->
+      <div class="control-group">
+        <div class="group-label">
+          <span>Creative &amp; File Context</span>
+        </div>
+        <label class="toggle-row">
+          <span>Reel has no on-screen text (visual-first)</span>
+          <input type="checkbox" id="textlessToggle" />
+        </label>
+        <label class="toggle-row">
+          <span>Spoken dialogue / voiceover present</span>
+          <input type="checkbox" id="dialogueToggle" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Clean export (no TikTok/CapCut watermark)</span>
+          <input type="checkbox" id="cleanExportToggle" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Includes a clear "DM to a friend" trigger</span>
+          <input type="checkbox" id="dmTriggerToggle" />
+        </label>
+      </div>
+
+      <!-- WORKSPACE BACKUP -->
+      <div class="control-group compact-footer">
+        <button type="button" id="exportJsonBtn" class="ghost-btn small">Backup Data (.json)</button>
+        <label for="importJsonInput" class="ghost-btn small">
+          Restore (.json)
+          <input type="file" id="importJsonInput" accept=".json" hidden />
+        </label>
+      </div>
+    </aside>
+
+    <!-- CENTER PANE: LIVE DOT-GRID DESIGN CANVAS & SIMULATOR -->
+    <section id="pane-canvas" class="pane pane-center">
+      <div class="canvas-toolbar">
+        <div class="tool-cluster">
+          <button type="button" class="chip-btn active" id="overlaySafeBtn">UI Safe Zones</button>
+          <button type="button" class="chip-btn" id="overlayGridBtn">3:4 Grid Crop</button>
+          <button type="button" class="chip-btn" id="overlayCleanBtn">Clean View</button>
+        </div>
+        <div class="tool-cluster">
+          <button type="button" class="chip-btn" id="muteToggleBtn">Muted</button>
+          <button type="button" class="chip-btn" id="loopSeamBtn" title="Test final 2s into first 2s">Test Loop Seam</button>
+        </div>
+      </div>
+
+      <div class="canvas-stage">
+        <!-- PHONE / FEED VIEWPORT -->
+        <div class="device-shell ratio-9-16" id="deviceShell">
+          <!-- 3.0s AUDITION PROGRESS BAR -->
+          <div class="audition-hud" id="auditionHud">
+            <div class="audition-bar-track">
+              <div class="audition-bar-fill" id="auditionBarFill"></div>
+            </div>
+            <div class="audition-meta">
+              <span id="auditionTimerText">0.0s / 3.0s AUDITION WINDOW</span>
+              <span id="audioStateBadge">MUTED</span>
+            </div>
+          </div>
+
+          <!-- MEDIA STAGE -->
+          <div class="media-viewport" id="mediaViewport">
+            <video id="previewVideo" playsinline muted loop hidden></video>
+            <img id="previewImage" alt="Slide preview" hidden />
+
+            <!-- BUILT-IN INTERACTIVE SAMPLE PLACEHOLDER -->
+            <div class="sample-card" id="samplePlaceholder">
+              <span class="sample-kicker">LIVE VIEWPORT</span>
+              <h2>Upload your Reel or Carousel to stress-test the first 3 seconds.</h2>
+              <p>Inspect muted scroll clarity, safe-zone collisions, and 3:4 profile grid crops before publishing.</p>
+            </div>
+
+            <!-- INSTAGRAM REELS / FEED UI OVERLAYS -->
+            <div class="ig-ui-layer" id="igUiLayer">
+              <!-- Top Nav Collision Zone -->
+              <div class="safe-zone zone-top">
+                <span>Top Status &amp; Header Zone (14%)</span>
+              </div>
+
+              <!-- 3:4 Profile Grid Crop Guide (for 4:5 and 1:1) -->
+              <div class="grid-crop-guide" id="gridCropGuide" hidden>
+                <div class="grid-crop-box">
+                  <span class="crop-label">3:4 Profile Grid Safe Area</span>
+                </div>
+              </div>
+
+              <!-- Carousel Controls -->
+              <div class="carousel-hud" id="carouselHud" hidden>
+                <span class="slide-pill" id="slideCounterPill">1 / 1</span>
+                <button type="button" class="slide-nav prev" id="prevSlideBtn" aria-label="Previous slide">&#8249;</button>
+                <button type="button" class="slide-nav next" id="nextSlideBtn" aria-label="Next slide">&#8250;</button>
+              </div>
+
+              <!-- Right Action Icons Collision Zone -->
+              <div class="safe-zone zone-right">
+                <div class="ig-actions">
+                  <span class="ig-dot">&#9825;</span>
+                  <span class="ig-dot">&#128172;</span>
+                  <span class="ig-dot">&#10148;</span>
+                  <span class="ig-dot">&#8942;</span>
+                </div>
+              </div>
+
+              <!-- Bottom Caption & Audio Collision Zone -->
+              <div class="safe-zone zone-bottom">
+                <div class="ig-handle">@yourbrand &bull; Follow</div>
+                <div class="ig-caption-preview" id="liveCaptionOverlay">Your opening hook line appears right here before "...more"</div>
+                <div class="ig-audio-line">&#9835; Original Audio &bull; Safe-Zone Mask</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TACTILE VISUVATE-STYLE HOLD & SWIPE CONTROLS -->
+        <div class="stage-actions">
+          <button type="button" id="holdScrollBtn" class="tactile-hold-btn">
+            <span class="pulse-ring"></span>
+            <span id="holdBtnLabel">Hold for 3.0s Muted Scroll Test</span>
+          </button>
+          <button type="button" id="swipeTestBtn" class="ghost-btn" hidden>Test Slide 1 &rarr; 2 Swipe</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANE: DIAGNOSTICS, CAPTION SEO, TRIAL CALIBRATION & PDF -->
+    <aside id="pane-audit" class="pane pane-right">
+      <div class="pane-header">
+        <span class="pane-title">03 / DIAGNOSTICS</span>
+        <span class="mono-tag" id="visualMotionTag">Motion: —</span>
+      </div>
+
+      <!-- SCORE + UPFRONT HONEST DISCLAIMER -->
+      <div class="score-card">
+        <div class="score-top">
+          <div>
+            <span class="score-eyebrow">TECHNICAL &amp; STRUCTURAL READINESS</span>
+            <div class="score-number">
+              <strong id="readinessScore">78</strong><span>/ 100</span>
+            </div>
+          </div>
+          <span class="status-pill" id="readinessVerdict">Low Friction</span>
+        </div>
+        <p class="disclaimer-box">
+          <strong>Reality Check:</strong> Instagram can be unpredictable—a post with a lower score here can still go viral if the humor, timing, or emotion hits, and a 95/100 post can still miss. This tool only flags <em>preventable technical friction</em> (UI overlaps, ratio crops, missing search keywords), never creative taste.
+        </p>
+      </div>
+
+      <!-- CAPTION & SOCIAL SEO CHECKER -->
+      <div class="control-group">
+        <div class="group-label">
+          <span>Caption &amp; Search Indexing</span>
+          <button type="button" id="copyCaptionBtn" class="link-btn">Copy Caption</button>
+        </div>
+        <input type="text" id="targetKeywordInput" class="studio-input" placeholder="Target search phrase (e.g., Mumbai streetwear)" />
+        <textarea id="captionInput" class="studio-textarea" rows="3" placeholder="Write or paste your caption + hashtags..."></textarea>
+        <div class="seo-metrics">
+          <span id="foldCountBadge" class="mini-stat">Opening hook: 0/125 chars</span>
+          <span id="hashtagCountBadge" class="mini-stat">Hashtags: 0/5 max</span>
+        </div>
+      </div>
+
+      <!-- OBJECTIVE FRICTION & CONTEXT CHECKLIST -->
+      <div class="control-group">
+        <div class="group-label">
+          <span>Pre-Flight Audit Breakdown</span>
+        </div>
+        <ul class="audit-list" id="auditChecklist"></ul>
+      </div>
+
+      <!-- POST-TRIAL / INSIGHTS CALIBRATION LOG (LOCAL STORAGE) -->
+      <div class="control-group trial-box">
+        <div class="group-label">
+          <span>Post-Trial / Insights Log (Optional)</span>
+          <span class="mono-sub" id="savedRunsCount">0 saved</span>
+        </div>
+        <p class="helper-text">Came back after posting or running a Trial Reel? Log your real stats to track your account's skip rate &amp; share ratio over time.</p>
+        <div class="trial-inputs">
+          <input type="number" id="trialSkipInput" class="studio-input" placeholder="3s Skip %" min="0" max="100" />
+          <input type="number" id="trialReachInput" class="studio-input" placeholder="Reach" min="1" />
+          <input type="number" id="trialSharesInput" class="studio-input" placeholder="DM Shares" min="0" />
+        </div>
+        <div class="trial-actions">
+          <button type="button" id="saveTrialBtn" class="secondary-btn">Save Run to Device</button>
+          <span class="mono-sub" id="benchmarkSummary">Avg Sends/Reach: —</span>
+        </div>
+      </div>
+
+      <!-- MOBILE-FRIENDLY DIRECT PDF BUTTON -->
+      <button type="button" id="exportPdfBottomBtn" class="primary-btn full-width">
+        Download Full Audit Report (.PDF)
+      </button>
+    </aside>
+  </main>
+
+  <!-- HIDDEN CANVAS FOR FRAME EXTRACTION & MOTION ANALYSIS -->
+  <canvas id="analysisCanvas" width="270" height="480" hidden></canvas>
+</body>
+</html>
