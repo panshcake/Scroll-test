@@ -33,19 +33,25 @@
     resolution: '',
     duration: 0,
 
-    // Deep multi-point frame + UI zone + audio analysis
+    // Full-timeline multi-point video + UI zone + audio analysis
     videoInsights: {
-      hookDelta: null,          // 0.15s -> 0.95s visual shock/movement score
-      midRetentionDelta: null,  // 1.5s -> 3.0s pacing hold score
+      hookDelta: null,              // 0.12s -> 1.0s visual pattern interrupt
+      midRetentionDelta: null,      // Average pacing across 20%–80%
+      timelineCurve: [],            // Array of { label, timeSec, score } across full video
+      dropOffTimestamp: null,       // Exact second where pacing dips lowest
+      lowestSegmentMotion: null,    // Motion score at that slowest segment
+      payoffPeakScore: null,        // Highest visual spike in second half (50%–90%)
+      payoffTimestamp: null,        // Exact second of strongest late visual climax
       motionScore: null,
       pacingLabel: 'Not scanned yet',
       lightingLabel: 'Balanced lighting',
       warmthLabel: 'Neutral tones',
       onScreenTextDetected: false,
-      uiCollisionRisk: false,   // High visual detail trapped under bottom 28% / right 16%
-      loopMatchScore: null,     // End frame vs start frame visual continuity
+      uiCollisionRisk: false,
+      loopMatchScore: null,
       audioDetected: false,
-      audioEnergyLabel: 'Unknown audio'
+      audioEnergyLabel: 'Unknown audio',
+      audioDropLate: false
     },
 
     capturedFrameDataUrl: null,
@@ -130,7 +136,7 @@
       $('finalScoreValue').textContent = report.score;
       const badge = $('finalScoreBadge');
       if (report.score >= 80) {
-        badge.textContent = 'Strong Retention Architecture';
+        badge.textContent = 'Strong Full-Video Retention';
         badge.className = 'status-pill';
       } else {
         badge.textContent = 'High-Impact Tweaks Found';
@@ -281,7 +287,7 @@
   });
 
   // ==========================================================
-  // DEEP MULTI-TIMESTAMP VIDEO, UI COLLISION & AUDIO ANALYZER
+  // FULL-TIMELINE VIDEO RETENTION, PAYOFF, UI COLLISION & AUDIO ENGINE
   // ==========================================================
   function detectClosestRatio(w, h) {
     const r = w / h;
@@ -361,8 +367,8 @@
       avgLuma,
       lightingLabel,
       warmthLabel,
-      onScreenTextDetected: centerTextEdges > 380,
-      uiCollisionRisk: uiZoneEdges > 340
+      onScreenTextDetected: centerTextEdges > 360,
+      uiCollisionRisk: uiZoneEdges > 330
     };
   }
 
@@ -376,36 +382,57 @@
     return Math.min(100, Math.round((diff / Math.max(1, samples)) * 2.5));
   }
 
-  async function inspectAudioTrack(file) {
+  async function inspectFullAudioTrack(file) {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
-      const slice = file.slice(0, 2.5 * 1024 * 1024);
+      // Read up to 15MB so we evaluate both first half and second half of the audio
+      const slice = file.slice(0, 15 * 1024 * 1024);
       const arrayBuf = await slice.arrayBuffer();
       const audioCtx = new AudioCtx();
       const audioBuf = await audioCtx.decodeAudioData(arrayBuf);
       const channel = audioBuf.getChannelData(0);
 
-      let rmsSum = 0;
+      const halfLen = Math.floor(channel.length / 2);
+      let firstHalfRms = 0;
+      let secondHalfRms = 0;
       let dynamicPeaks = 0;
-      const step = Math.max(1, Math.floor(channel.length / 4000));
+
+      const step = Math.max(1, Math.floor(channel.length / 6000));
+      let count1 = 0;
+      let count2 = 0;
+
       for (let i = 0; i < channel.length; i += step) {
         const amp = Math.abs(channel[i]);
-        rmsSum += amp * amp;
+        if (i < halfLen) {
+          firstHalfRms += amp * amp;
+          count1++;
+        } else {
+          secondHalfRms += amp * amp;
+          count2++;
+        }
         if (amp > 0.22) dynamicPeaks++;
       }
-      const rms = Math.sqrt(rmsSum / (channel.length / step));
+
+      const rms1 = Math.sqrt(firstHalfRms / Math.max(1, count1));
+      const rms2 = Math.sqrt(secondHalfRms / Math.max(1, count2));
+      const totalRms = (rms1 + rms2) / 2;
       audioCtx.close().catch(() => {});
 
-      if (rms < 0.008) {
+      state.videoInsights.audioDropLate = rms1 > 0.03 && rms2 < rms1 * 0.45;
+
+      if (totalRms < 0.008) {
         state.videoInsights.audioDetected = false;
         state.videoInsights.audioEnergyLabel = 'Near-silent / muted audio track';
-      } else if (dynamicPeaks > 280) {
+      } else if (state.videoInsights.audioDropLate) {
         state.videoInsights.audioDetected = true;
-        state.videoInsights.audioEnergyLabel = 'Punchy vocal transients or beat drops';
+        state.videoInsights.audioEnergyLabel = 'Strong opening audio, but volume drops in 2nd half';
+      } else if (dynamicPeaks > 340) {
+        state.videoInsights.audioDetected = true;
+        state.videoInsights.audioEnergyLabel = 'Consistent vocal transients / beat energy across timeline';
       } else {
         state.videoInsights.audioDetected = true;
-        state.videoInsights.audioEnergyLabel = 'Smooth ambient / background audio bed';
+        state.videoInsights.audioEnergyLabel = 'Steady ambient / music bed across full clip';
       }
     } catch (_) {
       state.videoInsights.audioDetected = true;
@@ -416,69 +443,112 @@
   async function deepAnalyzeVideo(file) {
     const scanBar = $('liveScanPill');
     const scanText = $('liveScanText');
+    const dur = videoEl.duration || 1;
+
     if (scanBar && scanText) {
       scanBar.hidden = false;
-      scanText.textContent = 'Running 5-point visual hook, UI collision, loop & audio analysis...';
+      scanText.textContent = `Scanning full ${dur.toFixed(1)}s timeline (hook, mid-retention curve, climax & loop)...`;
     }
 
-    await inspectAudioTrack(file);
+    await inspectFullAudioTrack(file);
 
     const captureAt = (timeSec) => new Promise((resolve) => {
-      const target = Math.min(timeSec, Math.max(0, (videoEl.duration || 1) - 0.08));
+      const target = Math.max(0.05, Math.min(timeSec, Math.max(0.05, dur - 0.1)));
       videoEl.currentTime = target;
       videoEl.onseeked = () => {
         ctx.drawImage(videoEl, 0, 0, analysisCanvas.width, analysisCanvas.height);
         const imgData = ctx.getImageData(0, 0, analysisCanvas.width, analysisCanvas.height).data;
         const dataUrl = analysisCanvas.toDataURL('image/jpeg', 0.82);
-        resolve({ imgData, dataUrl });
+        resolve({ imgData, dataUrl, timeSec: target });
       };
     });
 
     try {
-      const dur = videoEl.duration || 1;
-      const fStart = await captureAt(0.12);
-      state.capturedFrameDataUrl = fStart.dataUrl;
-      const visualMeta = inspectFramePixels(fStart.imgData);
+      // Sample 8 points spanning 0% to 100% of the entire video
+      const checkpoints = [
+        { label: '0s',   t: 0.12 },
+        { label: 'Hook', t: Math.min(1.0, dur * 0.12) },
+        { label: '20%',  t: dur * 0.22 },
+        { label: '35%',  t: dur * 0.36 },
+        { label: '50%',  t: dur * 0.50 },
+        { label: '65%',  t: dur * 0.65 },
+        { label: '80%',  t: dur * 0.80 },
+        { label: 'End',  t: Math.max(0.2, dur - 0.15) }
+      ];
 
-      state.videoInsights.lightingLabel = visualMeta.lightingLabel;
-      state.videoInsights.warmthLabel = visualMeta.warmthLabel;
-      state.videoInsights.onScreenTextDetected = visualMeta.onScreenTextDetected;
-      state.videoInsights.uiCollisionRisk = visualMeta.uiCollisionRisk;
+      const frames = [];
+      for (let i = 0; i < checkpoints.length; i++) {
+        const snap = await captureAt(checkpoints[i].t);
+        frames.push({ ...snap, label: checkpoints[i].label });
+      }
 
-      if (visualMeta.onScreenTextDetected && !$('textlessToggle').checked) {
+      state.capturedFrameDataUrl = frames[0].dataUrl;
+
+      // Inspect visual properties at start AND midpoint (50%)
+      const startMeta = inspectFramePixels(frames[0].imgData);
+      const midMeta = inspectFramePixels(frames[4].imgData);
+
+      state.videoInsights.lightingLabel = startMeta.lightingLabel;
+      state.videoInsights.warmthLabel = startMeta.warmthLabel;
+      state.videoInsights.onScreenTextDetected = startMeta.onScreenTextDetected || midMeta.onScreenTextDetected;
+      state.videoInsights.uiCollisionRisk = startMeta.uiCollisionRisk || midMeta.uiCollisionRisk;
+
+      if (state.videoInsights.onScreenTextDetected && !$('textlessToggle').checked) {
         state.textless = false;
       }
 
-      if (dur >= 1.2) {
-        const fHook = await captureAt(Math.min(0.95, dur * 0.25));
-        const fMid = await captureAt(Math.min(2.4, dur * 0.55));
-        const fEnd = await captureAt(Math.max(0.2, dur - 0.15));
+      // Build full-timeline motion & retention curve
+      const curve = [];
+      let lowestMotion = 101;
+      let dropOffSec = dur * 0.5;
+      let latePeak = 0;
+      let latePeakSec = dur * 0.75;
 
-        const hookDelta = computeFrameDiff(fStart.imgData, fHook.imgData);
-        const midDelta = computeFrameDiff(fHook.imgData, fMid.imgData);
-        const endToStartDiff = computeFrameDiff(fStart.imgData, fEnd.imgData);
+      for (let i = 1; i < frames.length; i++) {
+        const delta = computeFrameDiff(frames[i - 1].imgData, frames[i].imgData);
+        curve.push({
+          label: frames[i].label,
+          timeSec: frames[i].timeSec,
+          score: delta
+        });
 
-        state.videoInsights.hookDelta = hookDelta;
-        state.videoInsights.midRetentionDelta = midDelta;
-        state.videoInsights.motionScore = Math.round((hookDelta + midDelta) / 2);
-        state.videoInsights.loopMatchScore = Math.max(0, 100 - endToStartDiff);
+        // Track slowest mid-video segment (between 20% and 80%)
+        if (i >= 2 && i <= 6 && delta < lowestMotion) {
+          lowestMotion = delta;
+          dropOffSec = frames[i].timeSec;
+        }
 
-        state.videoInsights.pacingLabel = hookDelta >= 42
-          ? 'High-velocity visual hook in first 1.0s'
-          : hookDelta >= 18
-            ? 'Smooth progressive motion'
-            : 'Static opening hold (low first-second movement)';
-      } else {
-        state.videoInsights.hookDelta = 55;
-        state.videoInsights.midRetentionDelta = 55;
-        state.videoInsights.motionScore = 55;
-        state.videoInsights.loopMatchScore = 80;
-        state.videoInsights.pacingLabel = 'Ultra-short micro-loop clip';
+        // Track strongest second-half visual climax (50% to 80%)
+        if (i >= 4 && i <= 6 && delta > latePeak) {
+          latePeak = delta;
+          latePeakSec = frames[i].timeSec;
+        }
       }
+
+      const hookDelta = curve[0] ? curve[0].score : 40;
+      const midScores = curve.slice(1, 6).map((c) => c.score);
+      const midAvg = Math.round(midScores.reduce((a, b) => a + b, 0) / Math.max(1, midScores.length));
+      const endToStartDiff = computeFrameDiff(frames[0].imgData, frames[frames.length - 1].imgData);
+
+      state.videoInsights.timelineCurve = curve;
+      state.videoInsights.hookDelta = hookDelta;
+      state.videoInsights.midRetentionDelta = midAvg;
+      state.videoInsights.dropOffTimestamp = Number(dropOffSec.toFixed(1));
+      state.videoInsights.lowestSegmentMotion = lowestMotion > 100 ? midAvg : lowestMotion;
+      state.videoInsights.payoffPeakScore = latePeak;
+      state.videoInsights.payoffTimestamp = Number(latePeakSec.toFixed(1));
+      state.videoInsights.motionScore = Math.round((hookDelta + midAvg) / 2);
+      state.videoInsights.loopMatchScore = Math.max(0, 100 - endToStartDiff);
+
+      state.videoInsights.pacingLabel = hookDelta >= 42
+        ? 'High-velocity hook + dynamic full-timeline cuts'
+        : midAvg >= 26
+          ? 'Steady pacing across full duration'
+          : `Pacing slows down around ${state.videoInsights.dropOffTimestamp}s`;
 
       videoEl.currentTime = 0;
       if (scanText) {
-        scanText.textContent = `✓ Deep Scan Complete: Hook Motion ${state.videoInsights.hookDelta}/100 • Loop Match ${state.videoInsights.loopMatchScore}% • ${visualMeta.uiCollisionRisk ? 'UI Overlap Warning' : 'Clean Safe Zones'}`;
+        scanText.textContent = `✓ Full ${dur.toFixed(1)}s Timeline Scanned: Hook ${hookDelta}/100 • Slowest Dip @ ${state.videoInsights.dropOffTimestamp}s • Climax @ ${state.videoInsights.payoffTimestamp}s`;
       }
     } catch (_) {
       if (scanBar) scanBar.hidden = true;
@@ -872,12 +942,11 @@
   });
 
   // ==========================================================
-  // PROMPT-STYLE CAPTION SYNTHESIZER (NEVER COPY-PASTES USER PROMPT)
+  // PROMPT-STYLE CAPTION SYNTHESIZER (MIXES BRIEF + VIDEO TELEMETRY)
   // ==========================================================
   function parsePromptBrief(rawPrompt, trendPrompt, tags) {
     const combined = `${rawPrompt} ${trendPrompt}`.toLowerCase();
 
-    // Detect contextual domains/themes from the user's prompt
     const themes = {
       foodCafe: /(coffee|cafe|food|eat|restaurant|matcha|pizza|burger|dessert|drink|brunch|dinner|street food|tea|chai)/i.test(combined),
       nightDrive: /(night|rain|drive|car|sea link|sunset|sky|view|walk|city|mumbai|street|traffic|neon|late)/i.test(combined),
@@ -889,7 +958,6 @@
       reviewTest: /(test|review|trying|tried|honest|worth it|budget|cheap|expensive|vs|compare|ranking)/i.test(combined)
     };
 
-    // Extract key nouns/entities (filtering out stop words so we don't repeat sentences)
     const stopWords = new Set([
       'this', 'that', 'with', 'from', 'have', 'just', 'like', 'about', 'what', 'when',
       'where', 'your', 'their', 'there', 'video', 'reel', 'clip', 'showing', 'talking',
@@ -924,24 +992,25 @@
     const isMoody = ins.lightingLabel.includes('Dark');
     const isFast = (ins.hookDelta || 0) >= 42;
     const durRounded = state.duration > 0 ? Math.round(state.duration) : 12;
+    const payoffSec = ins.payoffTimestamp ? `${Math.round(ins.payoffTimestamp)}s` : 'the end';
 
-    let cap1 = ''; // Hook 1: Curiosity / Pattern Interrupt
-    let cap2 = ''; // Hook 2: Relatable / DM-Share Trigger
-    let cap3 = ''; // Hook 3: Debate / Save-Worthy Callout
+    let cap1 = '';
+    let cap2 = '';
+    let cap3 = '';
 
     if (state.format === 'meme-trend' || state.format === 'comedy') {
       if (themes.relationshipFriends) {
         cap1 = `Nobody overthinks ${anchorTopic} quite like our group chat 😂 Send this to the exact person who started it 👇 ${cleanHashtags}`;
-        cap2 = `The way ${anchorTopic} went from "5 minutes" to an entire situation 💀 Which second of this broke you? ${cleanHashtags}`;
+        cap2 = `The way ${anchorTopic} went from "5 minutes" to an entire situation 💀 Wait for the switch around ${payoffSec}! ${cleanHashtags}`;
         cap3 = `Be honest—are you the calm one in this clip or the reason it happened? 😂🔥 ${cleanHashtags}`;
       } else if (themes.workHustle) {
-        cap1 = `Corporate survival rule #1 when dealing with ${anchorTopic}: never make eye contact 💀 Tag a coworker who gets it 👇 ${cleanHashtags}`;
-        cap2 = `My brain cells fighting for their life during ${anchorTopic} 😂 Send this to someone clocking in today! ${cleanHashtags}`;
+        cap1 = `Survival rule #1 when dealing with ${anchorTopic}: never make eye contact 💀 Tag someone who gets it 👇 ${cleanHashtags}`;
+        cap2 = `My brain cells fighting for their life during ${anchorTopic} 😂 Send this to a friend clocking in today! ${cleanHashtags}`;
         cap3 = `Tell me why ${anchorTopic} always hits at the worst possible hour 😭👇 ${cleanHashtags}`;
       } else {
-        cap1 = `I tried keeping a straight face through ${anchorTopic} and failed in 0.5 seconds 😂 Send this to someone who needs a reset 👇 ${cleanHashtags}`;
+        cap1 = `I tried keeping a straight face through ${anchorTopic} and failed immediately 😂 Send this to someone who needs a reset 👇 ${cleanHashtags}`;
         cap2 = `Why is ${anchorTopic} universally the exact same experience for all of us 💀 Tag your partner in crime! ${cleanHashtags}`;
-        cap3 = `Watch the facial expression at the halfway mark—pure comedy 😂🔥 ${cleanHashtags}`;
+        cap3 = `Watch closely around ${payoffSec}—pure comedy 😂🔥 ${cleanHashtags}`;
       }
     } else if (state.format === 'cinematic') {
       if (themes.nightDrive) {
@@ -960,15 +1029,15 @@
     } else if (state.format === 'product' || themes.foodCafe || themes.reviewTest) {
       cap1 = `Worth the hype or total pass? Put ${anchorTopic} to the real test so you don't waste your money 👀👇 ${cleanHashtags}`;
       cap2 = `Save this before your next weekend plan—here is what actually stood out about ${anchorTopic} 🔥 Tag who you're going with! ${cleanHashtags}`;
-      cap3 = `Honest verdict in ${durRounded} seconds: the detail at the end surprised me most ✨ Would you try it? ${cleanHashtags}`;
+      cap3 = `Honest verdict in ${durRounded} seconds: the reveal around ${payoffSec} surprised me most ✨ Would you try it? ${cleanHashtags}`;
     } else if (state.format === 'talking-head') {
       cap1 = `Stop scrolling if you're still guessing your way through ${anchorTopic} 💡 Here is the 1 shift that changes everything 👇 ${cleanHashtags}`;
       cap2 = `Most people miss the easiest part of ${anchorTopic}—save this ${durRounded}-second breakdown before your next attempt 📌 ${cleanHashtags}`;
       cap3 = `Hot take on ${anchorTopic}: simpler beats complicated every single time ✨ Do you agree or disagree below? ${cleanHashtags}`;
     } else if (state.format === 'transformation') {
-      cap1 = `The jump from frame 1 to the final reveal on ${anchorTopic} did not disappoint 👀🔥 Which stage looks better? ${cleanHashtags}`;
+      cap1 = `The jump from frame 1 to the reveal at ${payoffSec} on ${anchorTopic} did not disappoint 👀🔥 Which stage looks better? ${cleanHashtags}`;
       cap2 = `Proof that patience pays off—watch how ${anchorTopic} comes together in ${durRounded} seconds ✨ Save for inspo! ${cleanHashtags}`;
-      cap3 = `Wait until the transition hits at the halfway mark 🙌👇 ${cleanHashtags}`;
+      cap3 = `Wait until the transition hits around ${payoffSec} 🙌👇 ${cleanHashtags}`;
     } else if (state.format === 'carousel') {
       cap1 = `Swipe left before you make the same mistake with ${anchorTopic} 👉 Save Slide 1 to your bookmarks! ${cleanHashtags}`;
       cap2 = `Everything I wish someone told me earlier about ${anchorTopic}, broken down slide by slide ✨ Which slide hit hardest? ${cleanHashtags}`;
@@ -979,7 +1048,6 @@
       cap3 = `${durRounded} seconds well spent ✨ Save this so you can come back to it later! ${cleanHashtags}`;
     }
 
-    // If the user typed their own draft caption, refine it without repeating their video prompt
     if (userDraft && userDraft.length > 8) {
       cap3 = `Refined hook based on your draft: "${userDraft.replace(/\.$/, '')}" — Drop your thoughts below 👇 ${cleanHashtags}`;
     }
@@ -988,7 +1056,7 @@
   }
 
   // ==========================================================
-  // HIGH-IMPACT BEHAVIORAL & FRAME-LEVEL AUDIT ENGINE
+  // FULL-TIMELINE BEHAVIORAL & RETENTION AUDIT ENGINE
   // ==========================================================
   function buildDetailedAudit(includeTrialMode = false) {
     let score = 100;
@@ -996,25 +1064,25 @@
     const editorNotes = [];
     const ins = state.videoInsights;
 
-    // 1. 0.0s–1.0s Visual Pattern-Interrupt Score (Real Frame Delta)
+    // 1. 0.0s–1.0s Visual Pattern-Interrupt Score
     if (state.mediaType === 'video' && ins.hookDelta !== null) {
       if (ins.hookDelta < 18 && state.format !== 'cinematic') {
         score -= 14;
         checks.push({
           icon: '⚡',
-          title: `1. First-Second Pattern Interrupt is Weak (${ins.hookDelta}/100) (-14 pts)`,
+          title: `1. Opening 0.0s–1.0s Hook Velocity is Low (${ins.hookDelta}/100) (-14 pts)`,
           status: 'TRIM 0.0s–0.8s',
-          why: `Pixel comparison between 0.1s and 0.95s shows almost zero visual change (${ins.pacingLabel.toLowerCase()}). Cold viewers decide to swipe within 1.2 seconds.`,
-          action: 'Cut the static setup frames at the start—open mid-gesture, mid-sentence, or add a zoom-in cut at 0.4s.'
+          why: `Pixel comparison between 0.1s and 1.0s shows minimal visual change. Cold viewers decide whether to swipe within the first 1.2 seconds.`,
+          action: 'Trim the static setup frames at the start—open mid-gesture, mid-sentence, or add a 108% zoom punch-in at 0.4s.'
         });
-        editorNotes.push(`Trim the static opening frames (0.0s–0.8s) where hook movement measured only ${ins.hookDelta}/100; start right on peak motion or add a 108% punch-in at 0.4s.`);
+        editorNotes.push(`Trim 0.0s–0.8s where opening hook movement measured only ${ins.hookDelta}/100; start right on peak motion or add a punch-in cut at 0.4s.`);
       } else {
         checks.push({
           icon: '🔥',
           title: `1. Strong 0.0s–1.0s Visual Hook Velocity (${ins.hookDelta}/100)`,
           status: 'STOPS THE SCROLL',
-          why: `Frame sampling confirms immediate visual change in the first second, paired with ${ins.lightingLabel.toLowerCase()}.`,
-          action: 'Keep this exact opening cut—just ensure your main subject stays sharp on frame 1.'
+          why: `Full-timeline scan confirms immediate visual momentum in the first second (${ins.lightingLabel.toLowerCase()}).`,
+          action: 'Keep this exact opening cut—ensure your focal point is sharp on frame 1.'
         });
       }
     } else {
@@ -1027,21 +1095,52 @@
       });
     }
 
-    // 2. Real UI Overlay Collision Check (Bottom 28% & Right 16% Pixel Scan)
+    // 2. Full-Timeline Mid-Video Retention Dip & Second-Half Climax
+    if (state.mediaType === 'video' && ins.midRetentionDelta !== null) {
+      if (ins.lowestSegmentMotion < 15 && state.duration > 5 && state.format !== 'cinematic') {
+        score -= 11;
+        checks.push({
+          icon: '📉',
+          title: `2. Mid-Video Retention Dip Detected at ${ins.dropOffTimestamp}s (${ins.lowestSegmentMotion}/100) (-11 pts)`,
+          status: `FIX @ ${ins.dropOffTimestamp}s`,
+          why: `Across your ${state.duration.toFixed(1)}s timeline, visual pacing flattens sharpest around ${ins.dropOffTimestamp}s—the exact spot where viewers get bored and swipe.`,
+          action: `Insert a B-roll cutaway, camera angle shift, or bold text pop-up right at ${ins.dropOffTimestamp}s to reset viewer attention.`
+        });
+        editorNotes.push(`Attention reset needed at ${ins.dropOffTimestamp}s: visual motion dipped to ${ins.lowestSegmentMotion}/100 there—add a B-roll cut, zoom, or text pop-up.`);
+      } else {
+        checks.push({
+          icon: '📈',
+          title: `2. Full-Timeline Pacing & Climax @ ${ins.payoffTimestamp}s (${ins.payoffPeakScore}/100)`,
+          status: 'HOLDS RETENTION',
+          why: `Visual energy holds steady across the middle of your ${state.duration.toFixed(1)}s edit and peaks around ${ins.payoffTimestamp}s to reward viewers who stay.`,
+          action: 'Keep your cuts tight between the hook and the climax so retention never plateaus.'
+        });
+      }
+    } else {
+      checks.push({
+        icon: '📐',
+        title: `2. Multi-Slide Narrative Flow (${state.slides.length || 1} Frame(s))`,
+        status: 'SWIPE PACING',
+        why: 'Carousels earn re-impressions when Slide 2 immediately delivers on Slide 1’s promise.',
+        action: 'Keep text concise on every slide so viewers swipe rapidly through the full deck.'
+      });
+    }
+
+    // 3. UI Overlay Collision Scan (Checked at Start + Midpoint)
     if (ins.uiCollisionRisk && state.ratio === '9:16') {
-      score -= 11;
+      score -= 10;
       checks.push({
         icon: '📱',
-        title: '2. UI Overlay Collision Detected in Danger Zones (-11 pts)',
+        title: '3. UI Overlay Collision in Bottom 28% / Right 16% (-10 pts)',
         status: 'SHIFT ELEMENTS UP',
-        why: 'High-contrast edges were detected inside the bottom 28% caption bar or right 16% Like/Share column—meaning your text or focal point will clash with Instagram’s interface.',
+        why: 'High-contrast edges were detected inside Instagram’s bottom caption zone or right-side action buttons across your video.',
         action: 'Move burned-in subtitles or key graphics up by ~15% into the center safe zone.'
       });
-      editorNotes.push('Move lower-third subtitles/graphics up by ~15%—our pixel scan detected high-contrast details colliding with Instagram’s bottom 28% caption bar.');
+      editorNotes.push('Move lower-third subtitles/graphics up by ~15%—our full-timeline pixel scan detected high-contrast details colliding with Instagram’s bottom 28% caption bar.');
     } else {
       checks.push({
         icon: '✅',
-        title: `2. Safe Zone & Grid Framing (${state.ratio} • ${state.resolution || 'Auto'})`,
+        title: `3. Safe Zone & Grid Framing (${state.ratio} • ${state.resolution || 'Auto'})`,
         status: 'CLEAR OF BUTTONS',
         why: 'Your primary visual focal area sits cleanly above the caption bar and left of the engagement icons.',
         action: state.ratio === '3:4'
@@ -1050,51 +1149,28 @@
       });
     }
 
-    // 3. Muted Scroll Survival & Audio Energy Sync
+    // 4. Muted Scroll Survival + Full-Track Audio Continuity + Loop Seam
     const hasVisibleText = ins.onScreenTextDetected || !state.textless;
     if (!hasVisibleText && state.format !== 'cinematic') {
-      score -= 13;
+      score -= 12;
       checks.push({
         icon: '🔇',
-        title: '3. Muted Feed Vulnerability: No On-Screen Text Found (-13 pts)',
+        title: '4. Muted Feed Vulnerability: No On-Screen Text Found (-12 pts)',
         status: 'ADD 4-WORD HOOK',
-        why: `Over 55% of Reels start muted. Our center-zone scan found no readable text edges, and audio is "${ins.audioEnergyLabel.toLowerCase()}".`,
+        why: `Over 55% of Reels start muted. Our scan found no readable text overlays, and audio is "${ins.audioEnergyLabel.toLowerCase()}".`,
         action: 'Place a crisp 4–6 word curiosity headline in the upper-middle third for the first 2.5 seconds.'
       });
-      editorNotes.push('Add a high-contrast 4–6 word hook title in the upper-middle third for the first 2.5 seconds so muted scrollers understand the payoff immediately.');
+      editorNotes.push('Add a high-contrast 4–6 word hook title in the upper-middle third for the first 2.5 seconds for muted viewers.');
     } else {
       checks.push({
-        icon: '🎧',
-        title: `3. Muted Clarity & Audio Sync (${ins.onScreenTextDetected ? 'Text Verified' : 'Visual Format'})`,
-        status: 'SOUND + MUTE READY',
-        why: `Works both silently (${ins.onScreenTextDetected ? 'detected on-screen text edges' : 'pure visual storytelling'}) and with sound (${ins.audioEnergyLabel.toLowerCase()}).`,
-        action: 'Ensure any spoken hook peaks within the first 1.5 seconds of audio.'
+        icon: '🔁',
+        title: `4. Audio Continuity & Loop Seam (${ins.loopMatchScore ?? 75}% Loop Match)`,
+        status: ins.audioDropLate ? 'CHECK 2ND-HALF AUDIO' : 'LOOP + AUDIO READY',
+        why: `${ins.audioEnergyLabel}. End-to-start visual continuity scores ${ins.loopMatchScore ?? 75}%.`,
+        action: ins.audioDropLate
+          ? 'Boost background music or voice levels in the second half so energy does not dip.'
+          : 'Trim any trailing fade-out so the final frame snaps straight back into frame 1.'
       });
-    }
-
-    // 4. Mid-Video Retention Hold & Loop Seam Continuity
-    if (state.mediaType === 'video' && ins.midRetentionDelta !== null) {
-      if (ins.midRetentionDelta < 15 && state.duration > 5) {
-        score -= 9;
-        checks.push({
-          icon: '📉',
-          title: `4. Mid-Video Pacing Drop at 1.5s–3.0s (${ins.midRetentionDelta}/100) (-9 pts)`,
-          status: 'ADD B-ROLL / CUT',
-          why: 'Visual movement flattens right after the opening hook, which triggers early drop-offs before your main point lands.',
-          action: 'Insert a B-roll cutaway, angle punch-in, or text pop-up around the 2.5-second mark.'
-        });
-        editorNotes.push('Add a subtle angle punch-in or B-roll cut around 2.5s where visual pacing flattened out.');
-      } else {
-        checks.push({
-          icon: '🔁',
-          title: `4. Retention Pacing & Loop Seam (${ins.loopMatchScore ?? 75}% Loop Match)`,
-          status: (ins.loopMatchScore ?? 75) >= 70 ? 'SEAMLESS LOOP' : 'GOOD PACING',
-          why: `Mid-video movement holds at ${ins.midRetentionDelta}/100, and end-to-start visual continuity scores ${ins.loopMatchScore ?? 75}%.`,
-          action: (ins.loopMatchScore ?? 75) < 60
-            ? 'Trim the final 0.3s fade-out so the ending cuts straight back into frame 1 for bonus replays.'
-            : 'Keep the tight ending cut—it naturally encourages repeat watches.'
-        });
-      }
     }
 
     // 5. Clean Export + Trial Insights / Shareability Signal
@@ -1116,9 +1192,9 @@
           title: `5. Trial Reel Cold-Audience Skip Rate is High (${state.trialSkipRate}%) (-15 pts)`,
           status: 'RE-CUT OPENING 2S',
           why: `${state.trialSkipRate}% of non-followers swiped before 0:03—meaning cold viewers who don't know you yet didn't feel immediate stakes.`,
-          action: 'Swap the first 2 seconds for your highest-motion moment and re-test as a Trial Reel.'
+          action: 'Swap the first 2 seconds for your climax moment from ' + (ins.payoffTimestamp || 'later') + 's and re-test as a Trial Reel.'
         });
-        editorNotes.push(`Trial Reel 3s skip rate was ${state.trialSkipRate}%—lead with your strongest visual payoff in the first 1.5 seconds.`);
+        editorNotes.push(`Trial Reel 3s skip rate was ${state.trialSkipRate}%—consider leading with the high-energy visual moment from ${ins.payoffTimestamp || 'later'}s right in the opening 1.5 seconds.`);
       } else {
         checks.push({
           icon: '🚀',
@@ -1139,7 +1215,7 @@
     }
 
     if (!editorNotes.length) {
-      editorNotes.push('Opening hook velocity, safe zones, and audio levels are dialed in. Keep the final cut tight so frame 1 replays smoothly.');
+      editorNotes.push('Full-timeline pacing, hook velocity, and safe zones are dialed in. Keep the final cut tight so frame 1 replays smoothly.');
     }
 
     score = Math.max(25, Math.min(100, score));
@@ -1171,6 +1247,67 @@
     return y;
   }
 
+  // Draws a visual retention curve across the full video duration on Page 1 of the PDF
+  function drawTimelineRetentionGraph(c, curve, boxX, boxY, boxW, boxH) {
+    if (!curve || curve.length < 2) return;
+
+    const padLeft = 48;
+    const padRight = 28;
+    const padTop = 34;
+    const padBottom = 30;
+    const plotW = boxW - padLeft - padRight;
+    const plotH = boxH - padTop - padBottom;
+
+    // Subtle horizontal gridlines
+    c.strokeStyle = '#dbeafe';
+    c.lineWidth = 1;
+    [0.25, 0.5, 0.75].forEach((pct) => {
+      const gy = boxY + padTop + plotH * pct;
+      c.beginPath();
+      c.moveTo(boxX + padLeft, gy);
+      c.lineTo(boxX + padLeft + plotW, gy);
+      c.stroke();
+    });
+
+    const points = curve.map((pt, idx) => {
+      const x = boxX + padLeft + (idx / (curve.length - 1)) * plotW;
+      const clampedScore = Math.max(8, Math.min(100, pt.score));
+      const y = boxY + padTop + plotH - (clampedScore / 100) * plotH;
+      return { x, y, label: pt.label, timeSec: pt.timeSec, score: pt.score };
+    });
+
+    // Area fill under curve
+    c.fillStyle = 'rgba(37, 99, 235, 0.10)';
+    c.beginPath();
+    c.moveTo(points[0].x, boxY + padTop + plotH);
+    points.forEach((p) => c.lineTo(p.x, p.y));
+    c.lineTo(points[points.length - 1].x, boxY + padTop + plotH);
+    c.closePath();
+    c.fill();
+
+    // Curve stroke
+    c.strokeStyle = '#1d4ed8';
+    c.lineWidth = 3;
+    c.beginPath();
+    points.forEach((p, idx) => {
+      if (idx === 0) c.moveTo(p.x, p.y);
+      else c.lineTo(p.x, p.y);
+    });
+    c.stroke();
+
+    // Data nodes + timestamp labels
+    points.forEach((p) => {
+      c.fillStyle = p.score < 18 ? '#dc2626' : '#1d4ed8';
+      c.beginPath();
+      c.arc(p.x, p.y, 5, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = '#334155';
+      c.font = '600 12px "JetBrains Mono", monospace';
+      c.fillText(`${p.timeSec.toFixed(1)}s`, p.x - 16, boxY + boxH - 10);
+    });
+  }
+
   // ==========================================================
   // SUPER-DETAILED 2-PAGE PDF GENERATOR
   // ==========================================================
@@ -1194,28 +1331,28 @@
     c1.fillRect(0, 0, W, H);
 
     c1.fillStyle = '#111114';
-    c1.fillRect(0, 0, W, 175);
+    c1.fillRect(0, 0, W, 165);
 
     c1.fillStyle = '#ffffff';
-    c1.font = '800 40px "Plus Jakarta Sans", Inter, sans-serif';
+    c1.font = '800 38px "Plus Jakarta Sans", Inter, sans-serif';
     c1.fillText(
-      isTrialReport ? 'ScrollTest — Trial Reel Diagnosis Report 📊' : 'ScrollTest — Deep Retention & Pre-Flight Audit ✨',
+      isTrialReport ? 'ScrollTest — Trial Reel Diagnosis Report 📊' : 'ScrollTest — Full-Timeline Retention Audit ✨',
       64,
-      74
+      70
     );
 
     c1.fillStyle = '#c4c4d0';
-    c1.font = '500 19px Inter, sans-serif';
+    c1.font = '500 18.5px Inter, sans-serif';
     c1.fillText(
-      `Format: ${FORMAT_LABELS[state.format] || state.format}  •  Size: ${state.ratio} (${state.resolution || 'Auto'})  •  ${new Date().toLocaleDateString()}`,
+      `Format: ${FORMAT_LABELS[state.format] || state.format}  •  Size: ${state.ratio} (${state.resolution || 'Auto'})  •  Duration: ${state.duration ? state.duration.toFixed(1) + 's' : 'Carousel'}`,
       64,
-      116
+      110
     );
 
     if (user) {
       c1.fillStyle = '#9090a0';
-      c1.font = '500 17px Inter, sans-serif';
-      c1.fillText(`Prepared for ${user.name} (${user.creatorOrAgency})`, 64, 148);
+      c1.font = '500 16.5px Inter, sans-serif';
+      c1.fillText(`Prepared for ${user.name} (${user.creatorOrAgency})  •  ${new Date().toLocaleDateString()}`, 64, 142);
     }
 
     // Score Hero Card
@@ -1223,38 +1360,38 @@
     c1.strokeStyle = '#dcdce4';
     c1.lineWidth = 2;
     c1.beginPath();
-    c1.roundRect(64, 198, W - 128, 210, 18);
+    c1.roundRect(64, 184, W - 128, 195, 18);
     c1.fill();
     c1.stroke();
 
     c1.fillStyle = '#111114';
-    c1.font = '800 76px "Plus Jakarta Sans", Inter, sans-serif';
-    c1.fillText(`${report.score}`, 92, 302);
+    c1.font = '800 72px "Plus Jakarta Sans", Inter, sans-serif';
+    c1.fillText(`${report.score}`, 92, 282);
 
     c1.fillStyle = '#6e6e7e';
-    c1.font = '600 28px "Plus Jakarta Sans", Inter, sans-serif';
-    c1.fillText('/ 100', 222, 302);
+    c1.font = '600 26px "Plus Jakarta Sans", Inter, sans-serif';
+    c1.fillText('/ 100', 218, 282);
 
     c1.fillStyle = report.score >= 80 ? '#15803d' : '#b45309';
-    c1.font = '700 18.5px Inter, "Apple Color Emoji", sans-serif';
-    c1.fillText(report.score >= 80 ? '✅ Strong Retention Setup' : '💡 High-Impact Tweaks Found', 92, 348);
+    c1.font = '700 18px Inter, "Apple Color Emoji", sans-serif';
+    c1.fillText(report.score >= 80 ? '✅ Strong Retention Setup' : '💡 High-Impact Tweaks Found', 92, 328);
 
     const hasThumb = Boolean(state.capturedFrameDataUrl);
     const middleMaxWidth = hasThumb ? 560 : 710;
 
     c1.fillStyle = '#111114';
-    c1.font = '700 18.5px Inter, sans-serif';
-    c1.fillText('Honest Reality Check:', 360, 242);
+    c1.font = '700 18px Inter, sans-serif';
+    c1.fillText('Honest Reality Check:', 360, 224);
 
     c1.fillStyle = '#4a4a58';
-    c1.font = '400 17px Inter, sans-serif';
+    c1.font = '400 16.5px Inter, sans-serif';
     drawWrappedCanvasText(
       c1,
       'Instagram can be unpredictable—a post with a lower score here can still blow up if the timing, humor, or emotion lands, and a 95/100 post can still miss. Use these insights to remove avoidable friction, never to hold back a creative idea.',
       360,
-      272,
+      252,
       middleMaxWidth,
-      24,
+      23,
       5
     );
 
@@ -1263,9 +1400,9 @@
         const thumb = new Image();
         thumb.onload = () => {
           const tx = W - 196;
-          const ty = 212;
-          const tw = 104;
-          const th = 182;
+          const ty = 196;
+          const tw = 98;
+          const th = 170;
           c1.save();
           c1.beginPath();
           c1.roundRect(tx, ty, tw, th, 12);
@@ -1284,58 +1421,65 @@
       });
     }
 
-    // 5-Point Telemetry Box
+    // Full-Timeline Visual Retention & Telemetry Box
+    const hasCurve = ins.timelineCurve && ins.timelineCurve.length >= 2;
+    const telemetryH = hasCurve ? 226 : 122;
+
     c1.fillStyle = '#f0f7ff';
     c1.strokeStyle = '#bfdbfe';
     c1.lineWidth = 1.5;
     c1.beginPath();
-    c1.roundRect(64, 428, W - 128, 128, 14);
+    c1.roundRect(64, 396, W - 128, telemetryH, 14);
     c1.fill();
     c1.stroke();
 
     c1.fillStyle = '#1e3a8a';
-    c1.font = '800 19px Inter, "Apple Color Emoji", sans-serif';
-    c1.fillText('🎥 Frame-by-Frame Telemetry Detected Inside Your File:', 88, 462);
+    c1.font = '800 18.5px Inter, "Apple Color Emoji", sans-serif';
+    c1.fillText('🎥 Full-Timeline Visual Pacing & Retention Telemetry (0% to 100%):', 88, 428);
 
     c1.fillStyle = '#1e293b';
-    c1.font = '400 16.5px Inter, sans-serif';
-    const scanLine1 = `• Hook Velocity (0–1s): ${ins.hookDelta ?? 'N/A'}/100  |  Mid Hold: ${ins.midRetentionDelta ?? 'N/A'}/100  |  Loop Match: ${ins.loopMatchScore ?? 'N/A'}%`;
-    const scanLine2 = `• Visual & Audio: ${ins.lightingLabel}  |  ${ins.audioEnergyLabel}  |  ${ins.uiCollisionRisk ? 'UI Zone Overlap Flagged' : 'Clean UI Safe Zones'}`;
-    c1.fillText(scanLine1, 88, 494);
-    c1.fillText(scanLine2, 88, 522);
+    c1.font = '400 15.5px Inter, sans-serif';
+    const scanLine1 = hasCurve
+      ? `• Hook Velocity: ${ins.hookDelta}/100  |  Slowest Dip: ${ins.lowestSegmentMotion}/100 @ ${ins.dropOffTimestamp}s  |  Climax Peak: ${ins.payoffPeakScore}/100 @ ${ins.payoffTimestamp}s  |  Loop: ${ins.loopMatchScore}%`
+      : `• Lighting: ${ins.lightingLabel} (${ins.warmthLabel})  |  UI Check: ${ins.uiCollisionRisk ? 'Overlap Flagged' : 'Clean Safe Zones'}`;
+    c1.fillText(scanLine1, 88, 456);
 
-    let y = 596;
+    if (hasCurve) {
+      drawTimelineRetentionGraph(c1, ins.timelineCurve, 88, 468, W - 176, 144);
+    }
+
+    let y = 396 + telemetryH + 34;
     c1.fillStyle = '#111114';
-    c1.font = '800 24px "Plus Jakarta Sans", Inter, sans-serif';
+    c1.font = '800 23px "Plus Jakarta Sans", Inter, sans-serif';
     c1.fillText('Behavioral Retention & Framing Diagnosis', 64, y);
-    y += 20;
+    y += 16;
 
     report.checks.forEach((item) => {
       c1.fillStyle = '#fafafa';
       c1.strokeStyle = '#e2e2ea';
       c1.lineWidth = 1.5;
       c1.beginPath();
-      c1.roundRect(64, y, W - 128, 198, 14);
+      c1.roundRect(64, y, W - 128, 184, 14);
       c1.fill();
       c1.stroke();
 
       c1.fillStyle = '#111114';
-      c1.font = '700 19px Inter, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
-      c1.fillText(`${item.icon}  ${item.title}`, 88, y + 36);
+      c1.font = '700 18.5px Inter, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+      c1.fillText(`${item.icon}  ${item.title}`, 88, y + 34);
 
       c1.fillStyle = '#585866';
-      c1.font = '700 13.5px "JetBrains Mono", monospace';
-      c1.fillText(item.status, W - 265, y + 35);
+      c1.font = '700 13px "JetBrains Mono", monospace';
+      c1.fillText(item.status, W - 265, y + 33);
 
       c1.fillStyle = '#4a4a58';
-      c1.font = '400 16.5px Inter, "Apple Color Emoji", sans-serif';
-      const nextY = drawWrappedCanvasText(c1, `Why it matters: ${item.why}`, 88, y + 68, W - 176, 23, 2);
+      c1.font = '400 16px Inter, "Apple Color Emoji", sans-serif';
+      const nextY = drawWrappedCanvasText(c1, `Why it matters: ${item.why}`, 88, y + 64, W - 176, 22, 2);
 
       c1.fillStyle = '#111114';
-      c1.font = '600 16.5px Inter, "Apple Color Emoji", sans-serif';
-      drawWrappedCanvasText(c1, `What to do better: ${item.action}`, 88, nextY + 8, W - 176, 23, 2);
+      c1.font = '600 16px Inter, "Apple Color Emoji", sans-serif';
+      drawWrappedCanvasText(c1, `What to do better: ${item.action}`, 88, nextY + 6, W - 176, 22, 2);
 
-      y += 214;
+      y += 198;
     });
 
     // ================= PAGE 2 =================
@@ -1360,7 +1504,7 @@
 
     c2.fillStyle = '#585866';
     c2.font = '400 16.5px Inter, sans-serif';
-    c2.fillText(`Angle Mix: Curiosity Hook • Friend-DM Share Trigger • Debate / Save Callout`, 64, y2 + 22);
+    c2.fillText('Angle Mix: Curiosity Hook • Friend-DM Share Trigger • Debate / Save Callout', 64, y2 + 22);
     y2 += 42;
 
     const hookLabels = ['OPTION 1 • CURIOSITY HOOK', 'OPTION 2 • DM-SHARE TRIGGER', 'OPTION 3 • DEBATE / SAVE HOOK'];
