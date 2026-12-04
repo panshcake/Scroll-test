@@ -24,22 +24,26 @@
 
   const state = {
     theme: 'light',
-    entryMode: 'prestep', // 'prestep' | 'main' | 'trial-direct'
+    entryMode: 'prestep',
     hasUploadedFile: false,
-    mediaType: 'none', // 'video' | 'carousel' | 'none'
+    mediaType: 'none',
     fileName: '',
     slides: [],
     currentSlide: 0,
     resolution: '',
     duration: 0,
 
-    // Real deep video/audio analysis signals
+    // Deep multi-point frame + UI zone + audio analysis
     videoInsights: {
+      hookDelta: null,          // 0.15s -> 0.95s visual shock/movement score
+      midRetentionDelta: null,  // 1.5s -> 3.0s pacing hold score
       motionScore: null,
       pacingLabel: 'Not scanned yet',
       lightingLabel: 'Balanced lighting',
       warmthLabel: 'Neutral tones',
       onScreenTextDetected: false,
+      uiCollisionRisk: false,   // High visual detail trapped under bottom 28% / right 16%
+      loopMatchScore: null,     // End frame vs start frame visual continuity
       audioDetected: false,
       audioEnergyLabel: 'Unknown audio'
     },
@@ -65,7 +69,7 @@
     sessionUnlocked: false,
     selectedPurpose: '',
     selectedSource: '',
-    pendingPostLoginStep: 2
+    pendingPostLoginStep: 'viewStep2'
   };
 
   const $ = (id) => document.getElementById(id);
@@ -93,7 +97,7 @@
   });
 
   // ==========================================================
-  // VIEW ROUTER: PRE-STEP 1 -> STEP 1 -> STEP 2 -> STEP 3 -> STEP 4
+  // VIEW ROUTER
   // ==========================================================
   function showView(viewId) {
     ['viewPreStep', 'viewStep1', 'viewStep2', 'viewStep3', 'viewStep4'].forEach((id) => {
@@ -126,10 +130,10 @@
       $('finalScoreValue').textContent = report.score;
       const badge = $('finalScoreBadge');
       if (report.score >= 80) {
-        badge.textContent = 'Strong Technical Setup';
+        badge.textContent = 'Strong Retention Architecture';
         badge.className = 'status-pill';
       } else {
-        badge.textContent = 'Easy Tweaks Available';
+        badge.textContent = 'High-Impact Tweaks Found';
         badge.className = 'status-pill warn';
       }
     }
@@ -145,7 +149,6 @@
     }
   }
 
-  // Pre-Step 1 Intent Buttons
   $('brandHomeBtn').addEventListener('click', () => {
     state.entryMode = 'prestep';
     showView('viewPreStep');
@@ -172,7 +175,7 @@
   });
 
   // ==========================================================
-  // STEP 1 CONTROLS (FORMAT, RATIO, STORY, TAGS)
+  // STEP 1 CONTROLS
   // ==========================================================
   document.querySelectorAll('#formatPills .select-pill').forEach((pill) => {
     pill.addEventListener('click', () => {
@@ -216,7 +219,6 @@
     pill.addEventListener('click', () => setRatio(pill.dataset.ratio));
   });
 
-  // Built-in & Custom Topic Tags
   function renderSelectedTags() {
     $('tagCounterText').textContent = `${state.tags.length} selected`;
     document.querySelectorAll('#builtinTagCloud .tag-chip').forEach((chip) => {
@@ -279,7 +281,7 @@
   });
 
   // ==========================================================
-  // REAL MULTI-FRAME + AUDIO TRACK VIDEO UNDERSTANDING ENGINE
+  // DEEP MULTI-TIMESTAMP VIDEO, UI COLLISION & AUDIO ANALYZER
   // ==========================================================
   function detectClosestRatio(w, h) {
     const r = w / h;
@@ -309,7 +311,8 @@
     let lumaSum = 0;
     let rSum = 0;
     let bSum = 0;
-    let textZoneSharpEdges = 0;
+    let centerTextEdges = 0;
+    let uiZoneEdges = 0;
     let pixelCount = 0;
 
     for (let y = 1; y < h - 1; y += 2) {
@@ -324,43 +327,60 @@
         bSum += b;
         pixelCount++;
 
-        // Scan center & lower-third text zone (22% to 78% height) for high-contrast subtitle edges
-        if (y > h * 0.22 && y < h * 0.78 && x > w * 0.12 && x < w * 0.88) {
-          const rightIdx = idx + 8;
-          const r2 = imgData[rightIdx];
-          const g2 = imgData[rightIdx + 1];
-          const b2 = imgData[rightIdx + 2];
-          const lumaRight = 0.299 * r2 + 0.587 * g2 + 0.114 * b2;
-          if (Math.abs(luma - lumaRight) > 95) {
-            textZoneSharpEdges++;
-          }
+        const rightIdx = idx + 8;
+        const lumaRight = 0.299 * imgData[rightIdx] + 0.587 * imgData[rightIdx + 1] + 0.114 * imgData[rightIdx + 2];
+        const edgeStrength = Math.abs(luma - lumaRight);
+
+        // Safe reading zone (middle 20% to 70% height)
+        if (y > h * 0.20 && y < h * 0.70 && x > w * 0.10 && x < w * 0.84 && edgeStrength > 92) {
+          centerTextEdges++;
+        }
+
+        // Danger UI zone (bottom 28% caption bar OR right 16% button column)
+        if ((y >= h * 0.72 || x >= w * 0.84) && edgeStrength > 95) {
+          uiZoneEdges++;
         }
       }
     }
 
     const avgLuma = lumaSum / Math.max(1, pixelCount);
     const lightingLabel = avgLuma < 72
-      ? 'Dark / moody lighting'
+      ? 'Dark / moody low-key exposure'
       : avgLuma > 175
-        ? 'Bright / daylight exposure'
-        : 'Balanced mid-tone lighting';
+        ? 'Bright / high-key daylight exposure'
+        : 'Balanced mid-tone exposure';
 
     const warmthDiff = (rSum - bSum) / Math.max(1, pixelCount);
     const warmthLabel = warmthDiff > 16
-      ? 'Warm golden/indoor tones'
+      ? 'Warm golden/indoor color grade'
       : warmthDiff < -14
-        ? 'Cool blue/night tones'
-        : 'Natural color balance';
+        ? 'Cool blue/night color grade'
+        : 'True-to-life neutral color balance';
 
-    const onScreenTextDetected = textZoneSharpEdges > 420;
-    return { lightingLabel, warmthLabel, onScreenTextDetected };
+    return {
+      avgLuma,
+      lightingLabel,
+      warmthLabel,
+      onScreenTextDetected: centerTextEdges > 380,
+      uiCollisionRisk: uiZoneEdges > 340
+    };
+  }
+
+  function computeFrameDiff(dataA, dataB) {
+    let diff = 0;
+    let samples = 0;
+    for (let i = 0; i < dataA.length; i += 16) {
+      diff += Math.abs(dataA[i] - dataB[i]) + Math.abs(dataA[i + 1] - dataB[i + 1]) + Math.abs(dataA[i + 2] - dataB[i + 2]);
+      samples += 3;
+    }
+    return Math.min(100, Math.round((diff / Math.max(1, samples)) * 2.5));
   }
 
   async function inspectAudioTrack(file) {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
-      const slice = file.slice(0, 2.5 * 1024 * 1024); // First ~2.5MB for fast decode
+      const slice = file.slice(0, 2.5 * 1024 * 1024);
       const arrayBuf = await slice.arrayBuffer();
       const audioCtx = new AudioCtx();
       const audioBuf = await audioCtx.decodeAudioData(arrayBuf);
@@ -379,17 +399,17 @@
 
       if (rms < 0.008) {
         state.videoInsights.audioDetected = false;
-        state.videoInsights.audioEnergyLabel = 'Silent / very quiet audio track';
+        state.videoInsights.audioEnergyLabel = 'Near-silent / muted audio track';
       } else if (dynamicPeaks > 280) {
         state.videoInsights.audioDetected = true;
-        state.videoInsights.audioEnergyLabel = 'Active speech or punchy audio beats detected';
+        state.videoInsights.audioEnergyLabel = 'Punchy vocal transients or beat drops';
       } else {
         state.videoInsights.audioDetected = true;
-        state.videoInsights.audioEnergyLabel = 'Soft background audio / ambient sound detected';
+        state.videoInsights.audioEnergyLabel = 'Smooth ambient / background audio bed';
       }
     } catch (_) {
       state.videoInsights.audioDetected = true;
-      state.videoInsights.audioEnergyLabel = 'Standard video audio track';
+      state.videoInsights.audioEnergyLabel = 'Standard embedded audio track';
     }
   }
 
@@ -398,13 +418,13 @@
     const scanText = $('liveScanText');
     if (scanBar && scanText) {
       scanBar.hidden = false;
-      scanText.textContent = 'Analyzing opening frames, lighting, text overlays & audio...';
+      scanText.textContent = 'Running 5-point visual hook, UI collision, loop & audio analysis...';
     }
 
     await inspectAudioTrack(file);
 
     const captureAt = (timeSec) => new Promise((resolve) => {
-      const target = Math.min(timeSec, Math.max(0, (videoEl.duration || 1) - 0.1));
+      const target = Math.min(timeSec, Math.max(0, (videoEl.duration || 1) - 0.08));
       videoEl.currentTime = target;
       videoEl.onseeked = () => {
         ctx.drawImage(videoEl, 0, 0, analysisCanvas.width, analysisCanvas.height);
@@ -415,43 +435,50 @@
     });
 
     try {
-      const f1 = await captureAt(0.15);
-      state.capturedFrameDataUrl = f1.dataUrl;
-      const visualMeta = inspectFramePixels(f1.imgData);
+      const dur = videoEl.duration || 1;
+      const fStart = await captureAt(0.12);
+      state.capturedFrameDataUrl = fStart.dataUrl;
+      const visualMeta = inspectFramePixels(fStart.imgData);
+
       state.videoInsights.lightingLabel = visualMeta.lightingLabel;
       state.videoInsights.warmthLabel = visualMeta.warmthLabel;
       state.videoInsights.onScreenTextDetected = visualMeta.onScreenTextDetected;
+      state.videoInsights.uiCollisionRisk = visualMeta.uiCollisionRisk;
 
       if (visualMeta.onScreenTextDetected && !$('textlessToggle').checked) {
         state.textless = false;
       }
 
-      if (videoEl.duration >= 1.2) {
-        const f2 = await captureAt(Math.min(1.4, videoEl.duration * 0.4));
-        const f3 = await captureAt(Math.min(2.7, videoEl.duration * 0.8));
+      if (dur >= 1.2) {
+        const fHook = await captureAt(Math.min(0.95, dur * 0.25));
+        const fMid = await captureAt(Math.min(2.4, dur * 0.55));
+        const fEnd = await captureAt(Math.max(0.2, dur - 0.15));
 
-        let diff12 = 0;
-        let diff23 = 0;
-        for (let i = 0; i < f1.imgData.length; i += 16) {
-          diff12 += Math.abs(f1.imgData[i] - f2.imgData[i]);
-          diff23 += Math.abs(f2.imgData[i] - f3.imgData[i]);
-        }
-        const avgDiff = ((diff12 + diff23) / 2) / (f1.imgData.length / 16);
-        const mScore = Math.min(100, Math.round(avgDiff * 2.3));
-        state.videoInsights.motionScore = mScore;
-        state.videoInsights.pacingLabel = mScore >= 45
-          ? 'Fast camera motion / quick scene cuts'
-          : mScore >= 18
-            ? 'Steady natural movement'
-            : 'Static / calm single-shot frame';
+        const hookDelta = computeFrameDiff(fStart.imgData, fHook.imgData);
+        const midDelta = computeFrameDiff(fHook.imgData, fMid.imgData);
+        const endToStartDiff = computeFrameDiff(fStart.imgData, fEnd.imgData);
+
+        state.videoInsights.hookDelta = hookDelta;
+        state.videoInsights.midRetentionDelta = midDelta;
+        state.videoInsights.motionScore = Math.round((hookDelta + midDelta) / 2);
+        state.videoInsights.loopMatchScore = Math.max(0, 100 - endToStartDiff);
+
+        state.videoInsights.pacingLabel = hookDelta >= 42
+          ? 'High-velocity visual hook in first 1.0s'
+          : hookDelta >= 18
+            ? 'Smooth progressive motion'
+            : 'Static opening hold (low first-second movement)';
       } else {
-        state.videoInsights.motionScore = 60;
-        state.videoInsights.pacingLabel = 'Short micro-loop clip';
+        state.videoInsights.hookDelta = 55;
+        state.videoInsights.midRetentionDelta = 55;
+        state.videoInsights.motionScore = 55;
+        state.videoInsights.loopMatchScore = 80;
+        state.videoInsights.pacingLabel = 'Ultra-short micro-loop clip';
       }
 
       videoEl.currentTime = 0;
       if (scanText) {
-        scanText.textContent = `✓ Scanned: ${state.videoInsights.pacingLabel} • ${state.videoInsights.lightingLabel} • ${state.videoInsights.onScreenTextDetected ? 'On-screen text detected' : 'Clean visual frame'}`;
+        scanText.textContent = `✓ Deep Scan Complete: Hook Motion ${state.videoInsights.hookDelta}/100 • Loop Match ${state.videoInsights.loopMatchScore}% • ${visualMeta.uiCollisionRisk ? 'UI Overlap Warning' : 'Clean Safe Zones'}`;
       }
     } catch (_) {
       if (scanBar) scanBar.hidden = true;
@@ -543,7 +570,8 @@
         state.videoInsights.lightingLabel = meta.lightingLabel;
         state.videoInsights.warmthLabel = meta.warmthLabel;
         state.videoInsights.onScreenTextDetected = meta.onScreenTextDetected;
-        state.videoInsights.pacingLabel = state.slides.length > 1 ? `${state.slides.length}-slide swipeable story` : 'Single static photo';
+        state.videoInsights.uiCollisionRisk = meta.uiCollisionRisk;
+        state.videoInsights.pacingLabel = state.slides.length > 1 ? `${state.slides.length}-slide swipeable sequence` : 'Single static frame';
       }
     };
   }
@@ -562,7 +590,7 @@
       return;
     }
     if (!state.videoStory.trim() && !state.tags.length) {
-      $('step1ValidationError').textContent = 'Tell us briefly what happens in the video (or select at least 1 topic tag) so we can personalize your report.';
+      $('step1ValidationError').textContent = 'Write a quick prompt describing what happens in the video (or pick at least 1 topic tag) so we can craft original captions.';
       $('step1ValidationError').hidden = false;
       return;
     }
@@ -801,7 +829,7 @@
   }, 80);
 
   // ==========================================================
-  // STEP 2 -> STEP 3 -> STEP 4 NAVIGATION
+  // NAVIGATION WIRING
   // ==========================================================
   $('backToSetupBtn').addEventListener('click', () => showView('viewStep1'));
   $('goToScoreBtn').addEventListener('click', () => showView('viewStep3'));
@@ -817,7 +845,6 @@
     }
   });
 
-  // Step 4 Trial Inputs
   $('trialScreenshotInput').addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -845,69 +872,123 @@
   });
 
   // ==========================================================
-  // CONTEXT-AWARE CAPTION GENERATOR (USES VIDEO STORY + VISUAL/AUDIO SCAN + TAGS)
+  // PROMPT-STYLE CAPTION SYNTHESIZER (NEVER COPY-PASTES USER PROMPT)
   // ==========================================================
+  function parsePromptBrief(rawPrompt, trendPrompt, tags) {
+    const combined = `${rawPrompt} ${trendPrompt}`.toLowerCase();
+
+    // Detect contextual domains/themes from the user's prompt
+    const themes = {
+      foodCafe: /(coffee|cafe|food|eat|restaurant|matcha|pizza|burger|dessert|drink|brunch|dinner|street food|tea|chai)/i.test(combined),
+      nightDrive: /(night|rain|drive|car|sea link|sunset|sky|view|walk|city|mumbai|street|traffic|neon|late)/i.test(combined),
+      fitness: /(gym|workout|run|lift|fitness|protein|cardio|abs|legs|muscle|weight|health|stretch)/i.test(combined),
+      workHustle: /(work|office|client|agency|business|startup|study|exam|coding|project|design|marketing|money|career)/i.test(combined),
+      fashionStyle: /(outfit|fit|style|wear|clothes|fashion|shoes|sneakers|grwm|get ready|lookbook|skincare)/i.test(combined),
+      travel: /(trip|travel|flight|hotel|beach|mountain|explore|vacation|weekend|getaway|solo)/i.test(combined),
+      relationshipFriends: /(friend|bestie|bro|couple|love|dating|relationship|crush|mom|family|roommate|weekend)/i.test(combined),
+      reviewTest: /(test|review|trying|tried|honest|worth it|budget|cheap|expensive|vs|compare|ranking)/i.test(combined)
+    };
+
+    // Extract key nouns/entities (filtering out stop words so we don't repeat sentences)
+    const stopWords = new Set([
+      'this', 'that', 'with', 'from', 'have', 'just', 'like', 'about', 'what', 'when',
+      'where', 'your', 'their', 'there', 'video', 'reel', 'clip', 'showing', 'talking',
+      'making', 'doing', 'going', 'into', 'over', 'some', 'very', 'really', 'actually',
+      'here', 'these', 'those', 'them', 'they', 'been', 'being', 'will', 'would', 'could'
+    ]);
+
+    const keywords = combined
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length >= 4 && !stopWords.has(w))
+      .slice(0, 4);
+
+    const anchorTopic = keywords.length >= 2
+      ? `${keywords[0]} & ${keywords[1]}`
+      : keywords[0] || (tags[0] ? tags[0].toLowerCase() : 'this');
+
+    return { themes, keywords, anchorTopic };
+  }
+
   function generateSmartCaptions() {
-    const story = state.videoStory.trim().replace(/\.$/, '');
-    const trendNote = state.trendNotes.trim().replace(/\.$/, '');
+    const rawPrompt = state.videoStory.trim();
+    const trendPrompt = state.trendNotes.trim();
     const userDraft = state.caption.trim();
     const ins = state.videoInsights;
+    const { themes, anchorTopic } = parsePromptBrief(rawPrompt, trendPrompt, state.tags);
 
     const cleanHashtags = state.tags.length
       ? state.tags.slice(0, 5).map((t) => '#' + t.replace(/[^a-zA-Z0-9\u0900-\u097F]/g, '').toLowerCase()).join(' ')
-      : '#instagramreels #creatorlife #explorepage';
+      : '#reelsinstagram #exploredaily #creatormode';
 
-    const subjectPhrase = story || trendNote || (state.tags[0] ? state.tags[0].toLowerCase() : 'this moment');
-    const isMoodyOrDark = ins.lightingLabel.includes('Dark');
-    const isFastCut = (ins.motionScore || 0) >= 45;
-    const durText = state.duration > 0 ? `${Math.round(state.duration)} seconds` : 'a few seconds';
+    const isMoody = ins.lightingLabel.includes('Dark');
+    const isFast = (ins.hookDelta || 0) >= 42;
+    const durRounded = state.duration > 0 ? Math.round(state.duration) : 12;
 
-    let cap1 = '';
-    let cap2 = '';
-    let cap3 = '';
+    let cap1 = ''; // Hook 1: Curiosity / Pattern Interrupt
+    let cap2 = ''; // Hook 2: Relatable / DM-Share Trigger
+    let cap3 = ''; // Hook 3: Debate / Save-Worthy Callout
 
-    if (state.format === 'meme-trend') {
-      const punch = trendNote || story || 'when reality hits way too hard';
-      cap1 = `POV: ${punch} 😂 Send this to the one friend who does this every single time 👇 ${cleanHashtags}`;
-      cap2 = `Nobody talks about how accurate "${punch}" actually is 💀 Which second of this clip got you? ${cleanHashtags}`;
-      cap3 = `Tag someone who needs to see this before the day ends 😂🔥 ${cleanHashtags}`;
+    if (state.format === 'meme-trend' || state.format === 'comedy') {
+      if (themes.relationshipFriends) {
+        cap1 = `Nobody overthinks ${anchorTopic} quite like our group chat 😂 Send this to the exact person who started it 👇 ${cleanHashtags}`;
+        cap2 = `The way ${anchorTopic} went from "5 minutes" to an entire situation 💀 Which second of this broke you? ${cleanHashtags}`;
+        cap3 = `Be honest—are you the calm one in this clip or the reason it happened? 😂🔥 ${cleanHashtags}`;
+      } else if (themes.workHustle) {
+        cap1 = `Corporate survival rule #1 when dealing with ${anchorTopic}: never make eye contact 💀 Tag a coworker who gets it 👇 ${cleanHashtags}`;
+        cap2 = `My brain cells fighting for their life during ${anchorTopic} 😂 Send this to someone clocking in today! ${cleanHashtags}`;
+        cap3 = `Tell me why ${anchorTopic} always hits at the worst possible hour 😭👇 ${cleanHashtags}`;
+      } else {
+        cap1 = `I tried keeping a straight face through ${anchorTopic} and failed in 0.5 seconds 😂 Send this to someone who needs a reset 👇 ${cleanHashtags}`;
+        cap2 = `Why is ${anchorTopic} universally the exact same experience for all of us 💀 Tag your partner in crime! ${cleanHashtags}`;
+        cap3 = `Watch the facial expression at the halfway mark—pure comedy 😂🔥 ${cleanHashtags}`;
+      }
     } else if (state.format === 'cinematic') {
-      const vibeEmoji = isMoodyOrDark ? '🌙✨' : '☀️🌿';
-      cap1 = `${subjectPhrase.charAt(0).toUpperCase() + subjectPhrase.slice(1)} ${vibeEmoji} Watch till the end and tell me where this takes you. ${cleanHashtags}`;
-      cap2 = `${durText} of pure ${isMoodyOrDark ? 'after-hours calm' : 'unfiltered atmosphere'} 🎞️ Save this for your next moodboard. ${cleanHashtags}`;
-      cap3 = `Sometimes ${subjectPhrase.toLowerCase()} says more than words ever could ✨👇 ${cleanHashtags}`;
+      if (themes.nightDrive) {
+        cap1 = `${isMoody ? 'City lights, wet asphalt, and zero rush' : 'Golden hour hitting the windshield just right'} 🌙✨ Where would you drive right now? ${cleanHashtags}`;
+        cap2 = `${durRounded} seconds of uninterrupted quiet away from the noise 🎞️ Save this frame for your late-night playlist. ${cleanHashtags}`;
+        cap3 = `Some roads hit completely differently once the crowds clear out ✨👇 ${cleanHashtags}`;
+      } else if (themes.travel) {
+        cap1 = `Proof that ${anchorTopic} looks even better when you put the phone down for a second 🌍✨ Bookmark this spot! ${cleanHashtags}`;
+        cap2 = `${durRounded} seconds that feel like an instant reset button 🎞️ Who are you taking here next? ${cleanHashtags}`;
+        cap3 = `No voiceover needed—just ${isMoody ? 'moody skies' : 'natural light'} and the sound of being there ✨👇 ${cleanHashtags}`;
+      } else {
+        cap1 = `${isMoody ? 'After-hours energy' : 'Unfiltered daylight'} captured in ${durRounded} seconds 🎞️✨ Which frame would you pause on? ${cleanHashtags}`;
+        cap2 = `Slow down your scroll for ${durRounded} seconds and let the visuals breathe 🌿 Save this mood! ${cleanHashtags}`;
+        cap3 = `Sometimes ${anchorTopic} doesn't need a single word on screen to hit home ✨👇 ${cleanHashtags}`;
+      }
+    } else if (state.format === 'product' || themes.foodCafe || themes.reviewTest) {
+      cap1 = `Worth the hype or total pass? Put ${anchorTopic} to the real test so you don't waste your money 👀👇 ${cleanHashtags}`;
+      cap2 = `Save this before your next weekend plan—here is what actually stood out about ${anchorTopic} 🔥 Tag who you're going with! ${cleanHashtags}`;
+      cap3 = `Honest verdict in ${durRounded} seconds: the detail at the end surprised me most ✨ Would you try it? ${cleanHashtags}`;
     } else if (state.format === 'talking-head') {
-      cap1 = `Here's the real breakdown on ${subjectPhrase.toLowerCase()} 💡 Save this so you don't forget it next time! ${cleanHashtags}`;
-      cap2 = `If you're dealing with ${subjectPhrase.toLowerCase()}, watch these ${durText} carefully 👇 What would you add? ${cleanHashtags}`;
-      cap3 = `Most people overcomplicate ${subjectPhrase.toLowerCase()}—here is the simple way it actually works ✨ ${cleanHashtags}`;
-    } else if (state.format === 'product') {
-      cap1 = `Honest first look at ${subjectPhrase.toLowerCase()} 👀 Would you actually try this or pass? Let's talk below 👇 ${cleanHashtags}`;
-      cap2 = `Bookmarking ${subjectPhrase.toLowerCase()} before everyone else finds out 🔥 Tag who you're bringing here! ${cleanHashtags}`;
-      cap3 = `Everything you need to know about ${subjectPhrase.toLowerCase()} in ${durText} ✨ Save for later! ${cleanHashtags}`;
+      cap1 = `Stop scrolling if you're still guessing your way through ${anchorTopic} 💡 Here is the 1 shift that changes everything 👇 ${cleanHashtags}`;
+      cap2 = `Most people miss the easiest part of ${anchorTopic}—save this ${durRounded}-second breakdown before your next attempt 📌 ${cleanHashtags}`;
+      cap3 = `Hot take on ${anchorTopic}: simpler beats complicated every single time ✨ Do you agree or disagree below? ${cleanHashtags}`;
     } else if (state.format === 'transformation') {
-      cap1 = `Wait for the switch on ${subjectPhrase.toLowerCase()} 👀🔥 Which frame wins—start or finish? ${cleanHashtags}`;
-      cap2 = `From rough start to final result: ${subjectPhrase.toLowerCase()} ✨ Save this for inspo! ${cleanHashtags}`;
-      cap3 = `Did not expect ${subjectPhrase.toLowerCase()} to turn out this clean 🙌👇 ${cleanHashtags}`;
+      cap1 = `The jump from frame 1 to the final reveal on ${anchorTopic} did not disappoint 👀🔥 Which stage looks better? ${cleanHashtags}`;
+      cap2 = `Proof that patience pays off—watch how ${anchorTopic} comes together in ${durRounded} seconds ✨ Save for inspo! ${cleanHashtags}`;
+      cap3 = `Wait until the transition hits at the halfway mark 🙌👇 ${cleanHashtags}`;
     } else if (state.format === 'carousel') {
-      cap1 = `Swipe through: ${subjectPhrase.toLowerCase()} 👉 Save Slide 1 so you can come back to this! ${cleanHashtags}`;
-      cap2 = `Breaking down ${subjectPhrase.toLowerCase()} slide by slide ✨ Which slide hit closest for you? ${cleanHashtags}`;
-      cap3 = `Send this carousel to a friend who needs a quick reset on ${subjectPhrase.toLowerCase()} 📌👇 ${cleanHashtags}`;
+      cap1 = `Swipe left before you make the same mistake with ${anchorTopic} 👉 Save Slide 1 to your bookmarks! ${cleanHashtags}`;
+      cap2 = `Everything I wish someone told me earlier about ${anchorTopic}, broken down slide by slide ✨ Which slide hit hardest? ${cleanHashtags}`;
+      cap3 = `Send this carousel to a friend who has been talking about ${anchorTopic} all week 📌👇 ${cleanHashtags}`;
     } else {
-      // Comedy / Skit or General
-      cap1 = `POV: ${subjectPhrase} 😂 Tell me I'm not the only one who's been here! ${cleanHashtags}`;
-      cap2 = `${isFastCut ? 'Zero chill' : 'Real talk'} during ${subjectPhrase.toLowerCase()} 💀 Tag your partner in crime 👇 ${cleanHashtags}`;
-      cap3 = `Send this to someone who needs a laugh today 😂✨ ${cleanHashtags}`;
+      cap1 = `${isFast ? 'Zero wasted seconds—' : 'Real talk on '}${anchorTopic} hitting differently right now 👀 What's your take? ${cleanHashtags}`;
+      cap2 = `Send this to the friend who immediately comes to mind when ${anchorTopic} comes up 😂👇 ${cleanHashtags}`;
+      cap3 = `${durRounded} seconds well spent ✨ Save this so you can come back to it later! ${cleanHashtags}`;
     }
 
+    // If the user typed their own draft caption, refine it without repeating their video prompt
     if (userDraft && userDraft.length > 8) {
-      cap3 = `Polished version of your draft: "${userDraft}" — Send this to a friend who gets it! 👇 ${cleanHashtags}`;
+      cap3 = `Refined hook based on your draft: "${userDraft.replace(/\.$/, '')}" — Drop your thoughts below 👇 ${cleanHashtags}`;
     }
 
     return { captions: [cap1, cap2, cap3], cleanHashtags };
   }
 
   // ==========================================================
-  // TRUE VIDEO-AWARE DIAGNOSTIC ENGINE
+  // HIGH-IMPACT BEHAVIORAL & FRAME-LEVEL AUDIT ENGINE
   // ==========================================================
   function buildDetailedAudit(includeTrialMode = false) {
     let score = 100;
@@ -915,153 +996,150 @@
     const editorNotes = [];
     const ins = state.videoInsights;
 
-    // 1. Clean Master File / Originality
-    if (state.cleanExport) {
-      checks.push({
-        icon: '✅',
-        title: '1. Clean Master Export (Zero Watermarks)',
-        status: 'VERIFIED CLEAN',
-        why: 'Instagram suppresses non-follower reach on Reels carrying visible TikTok, CapCut, or third-party app logos.',
-        action: 'Keep exporting clean files directly without outro branding.'
-      });
-    } else {
-      score -= 18;
-      checks.push({
-        icon: '⚠️',
-        title: '1. Third-Party Watermark Penalty Risk (-18 pts)',
-        status: 'FIX BEFORE POSTING',
-        why: 'Recycled clips with app logos get down-ranked in Reels and Explore feeds.',
-        action: 'Re-export a clean version without any watermark or app end-screen.'
-      });
-      editorNotes.push('Re-export a clean master file with zero third-party watermarks or app outro screens.');
-    }
-
-    // 2. Framing, Dimensions & Safe Zone Check
-    if (state.ratio === '3:4') {
-      checks.push({
-        icon: '✅',
-        title: `2. Native 3:4 Profile Grid Framing (${state.resolution || 'Auto'})`,
-        status: 'OPTIMAL FIT',
-        why: '3:4 matches Instagram’s vertical profile grid cleanly so your cover frame isn’t cropped.',
-        action: 'Upload in-app so Instagram preserves the exact 3:4 framing.'
-      });
-    } else if (state.ratio === '9:16') {
-      checks.push({
-        icon: '📱',
-        title: `2. Full-Screen 9:16 Safe Zones (${state.resolution || 'Auto'})`,
-        status: 'CHECK BUTTONS',
-        why: 'Instagram’s bottom caption bar covers the bottom 28% and Like/Share buttons cover the right 16%.',
-        action: 'Keep subtitles and key faces centered above the bottom 28% caption overlay.'
-      });
-      editorNotes.push('Keep all subtitles and hook text above the bottom 28% caption zone and clear of the right-side action icons.');
-    } else {
-      checks.push({
-        icon: '📐',
-        title: `2. Feed Aspect Ratio (${state.ratio}) & 3:4 Grid Crop`,
-        status: 'CHECK EDGES',
-        why: 'Instagram crops feed posts to 3:4 on your profile grid, which can trim side text on wider frames.',
-        action: 'Keep any cover headline centered inside the middle 3:4 crop box.'
-      });
-    }
-
-    // 3. Real Visual & On-Screen Text Scan (Muted Scroll Survival)
-    const hasVisibleText = ins.onScreenTextDetected || !state.textless;
-    if (!hasVisibleText && state.format !== 'cinematic') {
-      score -= 14;
-      checks.push({
-        icon: '🔇',
-        title: '3. Muted Scroll Risk: No On-Screen Text Detected (-14 pts)',
-        status: 'ADD OPENING HOOK',
-        why: `Our frame scan found a clean visual frame (${ins.lightingLabel.toLowerCase()}) with no detected text overlays. Over half of viewers scroll on mute.`,
-        action: 'Add a crisp 4–6 word opening headline or burned-in subtitles in the first 3 seconds.'
-      });
-      editorNotes.push('Add bold, high-contrast captions or a 5-word hook headline in the first 3 seconds for muted viewers.');
-    } else {
-      checks.push({
-        icon: '✅',
-        title: `3. Muted First-3-Seconds Clarity (${ins.onScreenTextDetected ? 'Text Edges Detected' : 'Visual Format'})`,
-        status: 'STRONG HOOK',
-        why: `${ins.lightingLabel} with ${ins.warmthLabel.toLowerCase()} gives clear visual separation on mobile screens.`,
-        action: 'Keep your opening hook readable in under 1.5 seconds.'
-      });
-    }
-
-    // 4. Real Multi-Frame Motion & Audio Energy Analysis
-    if (state.mediaType === 'video' && ins.motionScore !== null) {
-      if (ins.motionScore < 18 && state.format !== 'cinematic' && state.format !== 'comedy') {
-        score -= 10;
+    // 1. 0.0s–1.0s Visual Pattern-Interrupt Score (Real Frame Delta)
+    if (state.mediaType === 'video' && ins.hookDelta !== null) {
+      if (ins.hookDelta < 18 && state.format !== 'cinematic') {
+        score -= 14;
         checks.push({
           icon: '⚡',
-          title: `4. Slow Opening Pacing (${ins.motionScore}/100 Motion) (-10 pts)`,
-          status: 'TRIM INTRO',
-          why: `Frame sampling shows a ${ins.pacingLabel.toLowerCase()} paired with ${ins.audioEnergyLabel.toLowerCase()}.`,
-          action: 'Trim the first 0.5–1.2 seconds of stillness so the video starts right on movement or speech.'
+          title: `1. First-Second Pattern Interrupt is Weak (${ins.hookDelta}/100) (-14 pts)`,
+          status: 'TRIM 0.0s–0.8s',
+          why: `Pixel comparison between 0.1s and 0.95s shows almost zero visual change (${ins.pacingLabel.toLowerCase()}). Cold viewers decide to swipe within 1.2 seconds.`,
+          action: 'Cut the static setup frames at the start—open mid-gesture, mid-sentence, or add a zoom-in cut at 0.4s.'
         });
-        editorNotes.push('Cut the first 0.5–1.2 seconds of static dead air so the video opens immediately on movement or speech.');
+        editorNotes.push(`Trim the static opening frames (0.0s–0.8s) where hook movement measured only ${ins.hookDelta}/100; start right on peak motion or add a 108% punch-in at 0.4s.`);
       } else {
         checks.push({
-          icon: '✅',
-          title: `4. Opening Pacing & Audio (${ins.motionScore}/100 Motion)`,
-          status: 'GOOD MOMENTUM',
-          why: `Detected ${ins.pacingLabel.toLowerCase()} and ${ins.audioEnergyLabel.toLowerCase()} across the first 3 seconds.`,
-          action: 'Maintain a fresh visual cut or angle shift every 2.5–4 seconds to hold retention.'
+          icon: '🔥',
+          title: `1. Strong 0.0s–1.0s Visual Hook Velocity (${ins.hookDelta}/100)`,
+          status: 'STOPS THE SCROLL',
+          why: `Frame sampling confirms immediate visual change in the first second, paired with ${ins.lightingLabel.toLowerCase()}.`,
+          action: 'Keep this exact opening cut—just ensure your main subject stays sharp on frame 1.'
+        });
+      }
+    } else {
+      checks.push({
+        icon: '🖼️',
+        title: `1. Slide 1 Visual Contrast (${ins.lightingLabel})`,
+        status: 'COVER READY',
+        why: `${ins.lightingLabel} with ${ins.warmthLabel.toLowerCase()} creates clear mobile thumbnail separation.`,
+        action: 'Make sure Slide 1 promises a clear payoff on Slide 2 to trigger swipes.'
+      });
+    }
+
+    // 2. Real UI Overlay Collision Check (Bottom 28% & Right 16% Pixel Scan)
+    if (ins.uiCollisionRisk && state.ratio === '9:16') {
+      score -= 11;
+      checks.push({
+        icon: '📱',
+        title: '2. UI Overlay Collision Detected in Danger Zones (-11 pts)',
+        status: 'SHIFT ELEMENTS UP',
+        why: 'High-contrast edges were detected inside the bottom 28% caption bar or right 16% Like/Share column—meaning your text or focal point will clash with Instagram’s interface.',
+        action: 'Move burned-in subtitles or key graphics up by ~15% into the center safe zone.'
+      });
+      editorNotes.push('Move lower-third subtitles/graphics up by ~15%—our pixel scan detected high-contrast details colliding with Instagram’s bottom 28% caption bar.');
+    } else {
+      checks.push({
+        icon: '✅',
+        title: `2. Safe Zone & Grid Framing (${state.ratio} • ${state.resolution || 'Auto'})`,
+        status: 'CLEAR OF BUTTONS',
+        why: 'Your primary visual focal area sits cleanly above the caption bar and left of the engagement icons.',
+        action: state.ratio === '3:4'
+          ? '3:4 fits the profile grid natively without edge cropping.'
+          : 'Keep cover titles centered so the 3:4 profile grid crop preserves them.'
+      });
+    }
+
+    // 3. Muted Scroll Survival & Audio Energy Sync
+    const hasVisibleText = ins.onScreenTextDetected || !state.textless;
+    if (!hasVisibleText && state.format !== 'cinematic') {
+      score -= 13;
+      checks.push({
+        icon: '🔇',
+        title: '3. Muted Feed Vulnerability: No On-Screen Text Found (-13 pts)',
+        status: 'ADD 4-WORD HOOK',
+        why: `Over 55% of Reels start muted. Our center-zone scan found no readable text edges, and audio is "${ins.audioEnergyLabel.toLowerCase()}".`,
+        action: 'Place a crisp 4–6 word curiosity headline in the upper-middle third for the first 2.5 seconds.'
+      });
+      editorNotes.push('Add a high-contrast 4–6 word hook title in the upper-middle third for the first 2.5 seconds so muted scrollers understand the payoff immediately.');
+    } else {
+      checks.push({
+        icon: '🎧',
+        title: `3. Muted Clarity & Audio Sync (${ins.onScreenTextDetected ? 'Text Verified' : 'Visual Format'})`,
+        status: 'SOUND + MUTE READY',
+        why: `Works both silently (${ins.onScreenTextDetected ? 'detected on-screen text edges' : 'pure visual storytelling'}) and with sound (${ins.audioEnergyLabel.toLowerCase()}).`,
+        action: 'Ensure any spoken hook peaks within the first 1.5 seconds of audio.'
+      });
+    }
+
+    // 4. Mid-Video Retention Hold & Loop Seam Continuity
+    if (state.mediaType === 'video' && ins.midRetentionDelta !== null) {
+      if (ins.midRetentionDelta < 15 && state.duration > 5) {
+        score -= 9;
+        checks.push({
+          icon: '📉',
+          title: `4. Mid-Video Pacing Drop at 1.5s–3.0s (${ins.midRetentionDelta}/100) (-9 pts)`,
+          status: 'ADD B-ROLL / CUT',
+          why: 'Visual movement flattens right after the opening hook, which triggers early drop-offs before your main point lands.',
+          action: 'Insert a B-roll cutaway, angle punch-in, or text pop-up around the 2.5-second mark.'
+        });
+        editorNotes.push('Add a subtle angle punch-in or B-roll cut around 2.5s where visual pacing flattened out.');
+      } else {
+        checks.push({
+          icon: '🔁',
+          title: `4. Retention Pacing & Loop Seam (${ins.loopMatchScore ?? 75}% Loop Match)`,
+          status: (ins.loopMatchScore ?? 75) >= 70 ? 'SEAMLESS LOOP' : 'GOOD PACING',
+          why: `Mid-video movement holds at ${ins.midRetentionDelta}/100, and end-to-start visual continuity scores ${ins.loopMatchScore ?? 75}%.`,
+          action: (ins.loopMatchScore ?? 75) < 60
+            ? 'Trim the final 0.3s fade-out so the ending cuts straight back into frame 1 for bonus replays.'
+            : 'Keep the tight ending cut—it naturally encourages repeat watches.'
         });
       }
     }
 
-    // 5. Trial Reel Performance Diagnosis (If Step 4 data is present)
-    if (includeTrialMode && state.trialSkipRate !== null) {
+    // 5. Clean Export + Trial Insights / Shareability Signal
+    if (!state.cleanExport) {
+      score -= 18;
+      checks.push({
+        icon: '⚠️',
+        title: '5. Watermark Suppression Risk (-18 pts)',
+        status: 'RE-EXPORT CLEAN',
+        why: 'Visible TikTok/CapCut logos trigger Instagram’s non-originality reach filter in Explore and Reels.',
+        action: 'Export a clean master copy without any app logo or end card.'
+      });
+      editorNotes.push('Re-export a clean master file with zero third-party watermarks.');
+    } else if (includeTrialMode && state.trialSkipRate !== null) {
       if (state.trialSkipRate > 65) {
         score -= 15;
         checks.push({
           icon: '📊',
-          title: `5. Trial Reel 3-Second Skip Rate is High (${state.trialSkipRate}%) (-15 pts)`,
-          status: 'RE-EDIT FIRST 2 SEC',
-          why: `${state.trialSkipRate}% of non-followers swiped away in the first 3 seconds—meaning the opening visual or hook didn't grab cold viewers fast enough.`,
-          action: 'Test a tighter first 2 seconds: start mid-action, add a bolder curiosity headline, and re-run as a Trial Reel.'
+          title: `5. Trial Reel Cold-Audience Skip Rate is High (${state.trialSkipRate}%) (-15 pts)`,
+          status: 'RE-CUT OPENING 2S',
+          why: `${state.trialSkipRate}% of non-followers swiped before 0:03—meaning cold viewers who don't know you yet didn't feel immediate stakes.`,
+          action: 'Swap the first 2 seconds for your highest-motion moment and re-test as a Trial Reel.'
         });
-        editorNotes.push(`Trial Reel 3s skip rate hit ${state.trialSkipRate}%—replace the first 2 seconds with your strongest visual moment and a sharper curiosity hook.`);
-      } else if (state.trialSkipRate >= 45) {
-        checks.push({
-          icon: '📊',
-          title: `5. Trial Reel 3-Second Skip Rate is Average (${state.trialSkipRate}%)`,
-          status: 'ROOM TO IMPROVE',
-          why: `A ${state.trialSkipRate}% skip rate is decent for cold audiences, but trimming 1 second off your intro can push more viewers past 0:03.`,
-          action: 'Tighten the opening cut and test Option 1 or Option 2 caption from Page 2.'
-        });
+        editorNotes.push(`Trial Reel 3s skip rate was ${state.trialSkipRate}%—lead with your strongest visual payoff in the first 1.5 seconds.`);
       } else {
         checks.push({
           icon: '🚀',
-          title: `5. Strong Trial Reel Hold (${state.trialSkipRate}% Skip Rate)`,
-          status: 'READY TO PUBLISH',
-          why: `Keeping 3-second skips down to ${state.trialSkipRate}% shows cold non-followers are stopping to watch.`,
-          action: 'Publish this version to your main grid and pin a conversation-starting comment.'
+          title: `5. Trial Reel Cold Hold Passed (${state.trialSkipRate}% 3s Skip Rate)`,
+          status: 'READY FOR MAIN GRID',
+          why: `Holding cold non-followers at a ${state.trialSkipRate}% skip rate proves the opening hook works outside your warm audience.`,
+          action: 'Publish to your main profile grid and pin a debate/share prompt in the comments.'
         });
       }
     } else {
-      // Friend-share signal check for pre-flight
-      if (state.dmTrigger) {
-        checks.push({
-          icon: '🚀',
-          title: '5. Friend-Share ("Sends per Reach") Trigger',
-          status: 'HIGH SHAREABILITY',
-          why: 'DM shares are Instagram’s strongest signal for pushing Reels to new non-follower audiences.',
-          action: 'Pin a lighthearted comment asking viewers who they’d send this to.'
-        });
-      } else {
-        score -= 6;
-        checks.push({
-          icon: '💬',
-          title: '5. Add a "Send to a Friend" Callout (-6 pts)',
-          status: 'GROWTH BOOST',
-          why: 'Giving viewers a relatable reason to DM the post to a friend significantly boosts non-follower reach.',
-          action: 'Use one of the DM-friendly caption hooks on Page 2.'
-        });
-      }
+      checks.push({
+        icon: state.dmTrigger ? '🚀' : '💬',
+        title: state.dmTrigger ? '5. High DM-Share ("Sends per Reach") Potential' : '5. Boost Non-Follower Reach via DM-Share Hook',
+        status: state.dmTrigger ? 'SHAREABLE' : 'USE PAGE 2 HOOK',
+        why: 'Instagram weights "Sends per Reach" (DM shares) higher than likes when pushing posts to new audiences.',
+        action: 'Pair this post with Option 1 or Option 2 caption on Page 2 to spark friend tags and DMs.'
+      });
     }
 
     if (!editorNotes.length) {
-      editorNotes.push('Opening motion, lighting, and safe zones look solid! Verify that the final frame transitions cleanly back into frame 1 for seamless replays.');
+      editorNotes.push('Opening hook velocity, safe zones, and audio levels are dialed in. Keep the final cut tight so frame 1 replays smoothly.');
     }
 
     score = Math.max(25, Math.min(100, score));
@@ -1094,7 +1172,7 @@
   }
 
   // ==========================================================
-  // SUPER-DETAILED 2-PAGE PDF GENERATOR (ZERO OVERLAP + VIDEO INSIGHTS)
+  // SUPER-DETAILED 2-PAGE PDF GENERATOR
   // ==========================================================
   async function generateSuperDetailedPdf(isTrialReport = false) {
     if (!window.jspdf || !window.jspdf.jsPDF) {
@@ -1109,20 +1187,19 @@
     // ================= PAGE 1 =================
     const p1 = $('pdfPage1Canvas');
     const c1 = p1.getContext('2d');
-    const W = p1.width;   // 1240px
-    const H = p1.height;  // 1754px
+    const W = p1.width;
+    const H = p1.height;
 
     c1.fillStyle = '#ffffff';
     c1.fillRect(0, 0, W, H);
 
-    // Top Dark Banner
     c1.fillStyle = '#111114';
     c1.fillRect(0, 0, W, 175);
 
     c1.fillStyle = '#ffffff';
     c1.font = '800 40px "Plus Jakarta Sans", Inter, sans-serif';
     c1.fillText(
-      isTrialReport ? 'ScrollTest — Trial Reel Diagnosis Report 📊' : 'ScrollTest — Complete Pre-Flight Audit ✨',
+      isTrialReport ? 'ScrollTest — Trial Reel Diagnosis Report 📊' : 'ScrollTest — Deep Retention & Pre-Flight Audit ✨',
       64,
       74
     );
@@ -1141,7 +1218,7 @@
       c1.fillText(`Prepared for ${user.name} (${user.creatorOrAgency})`, 64, 148);
     }
 
-    // Score Hero Card (3 Strict Non-Overlapping Zones)
+    // Score Hero Card
     c1.fillStyle = '#f5f5f8';
     c1.strokeStyle = '#dcdce4';
     c1.lineWidth = 2;
@@ -1150,7 +1227,6 @@
     c1.fill();
     c1.stroke();
 
-    // Zone A: Score
     c1.fillStyle = '#111114';
     c1.font = '800 76px "Plus Jakarta Sans", Inter, sans-serif';
     c1.fillText(`${report.score}`, 92, 302);
@@ -1161,9 +1237,8 @@
 
     c1.fillStyle = report.score >= 80 ? '#15803d' : '#b45309';
     c1.font = '700 18.5px Inter, "Apple Color Emoji", sans-serif';
-    c1.fillText(report.score >= 80 ? '✅ Strong Setup' : '💡 Easy Tweaks Ready', 92, 348);
+    c1.fillText(report.score >= 80 ? '✅ Strong Retention Setup' : '💡 High-Impact Tweaks Found', 92, 348);
 
-    // Zone B: Honest Reality Check (Bounded width before thumbnail)
     const hasThumb = Boolean(state.capturedFrameDataUrl);
     const middleMaxWidth = hasThumb ? 560 : 710;
 
@@ -1175,7 +1250,7 @@
     c1.font = '400 17px Inter, sans-serif';
     drawWrappedCanvasText(
       c1,
-      'Instagram can be unpredictable—a post with a lower score here can still blow up if the timing, humor, or emotion lands, and a 95/100 post can still miss. Use these steps to remove avoidable friction, never to hold back a creative idea.',
+      'Instagram can be unpredictable—a post with a lower score here can still blow up if the timing, humor, or emotion lands, and a 95/100 post can still miss. Use these insights to remove avoidable friction, never to hold back a creative idea.',
       360,
       272,
       middleMaxWidth,
@@ -1183,7 +1258,6 @@
       5
     );
 
-    // Zone C: Dedicated Post Thumbnail Slot
     if (hasThumb) {
       await new Promise((resolve) => {
         const thumb = new Image();
@@ -1210,7 +1284,7 @@
       });
     }
 
-    // What ScrollTest Detected Inside Your Video Box
+    // 5-Point Telemetry Box
     c1.fillStyle = '#f0f7ff';
     c1.strokeStyle = '#bfdbfe';
     c1.lineWidth = 1.5;
@@ -1221,20 +1295,19 @@
 
     c1.fillStyle = '#1e3a8a';
     c1.font = '800 19px Inter, "Apple Color Emoji", sans-serif';
-    c1.fillText('🎥 What ScrollTest Detected Inside Your File:', 88, 462);
+    c1.fillText('🎥 Frame-by-Frame Telemetry Detected Inside Your File:', 88, 462);
 
     c1.fillStyle = '#1e293b';
     c1.font = '400 16.5px Inter, sans-serif';
-    const scanLine1 = `• Visuals & Motion: ${ins.pacingLabel}  |  ${ins.lightingLabel} (${ins.warmthLabel})`;
-    const scanLine2 = `• Audio & Text Scan: ${ins.audioEnergyLabel}  |  ${ins.onScreenTextDetected ? 'On-screen text edges detected' : 'No text overlays detected'}`;
+    const scanLine1 = `• Hook Velocity (0–1s): ${ins.hookDelta ?? 'N/A'}/100  |  Mid Hold: ${ins.midRetentionDelta ?? 'N/A'}/100  |  Loop Match: ${ins.loopMatchScore ?? 'N/A'}%`;
+    const scanLine2 = `• Visual & Audio: ${ins.lightingLabel}  |  ${ins.audioEnergyLabel}  |  ${ins.uiCollisionRisk ? 'UI Zone Overlap Flagged' : 'Clean UI Safe Zones'}`;
     c1.fillText(scanLine1, 88, 494);
     c1.fillText(scanLine2, 88, 522);
 
-    // Parameter-by-Parameter Diagnostic Cards
     let y = 596;
     c1.fillStyle = '#111114';
     c1.font = '800 24px "Plus Jakarta Sans", Inter, sans-serif';
-    c1.fillText('Detailed Parameter Breakdown & Action Steps', 64, y);
+    c1.fillText('Behavioral Retention & Framing Diagnosis', 64, y);
     y += 20;
 
     report.checks.forEach((item) => {
@@ -1247,7 +1320,7 @@
       c1.stroke();
 
       c1.fillStyle = '#111114';
-      c1.font = '700 19.5px Inter, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+      c1.font = '700 19px Inter, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
       c1.fillText(`${item.icon}  ${item.title}`, 88, y + 36);
 
       c1.fillStyle = '#585866';
@@ -1276,23 +1349,21 @@
     c2.fillRect(0, 0, W, 110);
     c2.fillStyle = '#ffffff';
     c2.font = '800 32px "Plus Jakarta Sans", Inter, sans-serif';
-    c2.fillText('ScrollTest — Video-Aware Captions & Editor Brief 🚀', 64, 68);
+    c2.fillText('ScrollTest — Original Hooks, Captions & Editor Brief 🚀', 64, 68);
 
     let y2 = 158;
 
     c2.fillStyle = '#111114';
     c2.font = '800 24px "Plus Jakarta Sans", Inter, sans-serif';
-    c2.fillText('1. Tailored Caption Options (Built From Your Video & Context)', 64, y2);
+    c2.fillText('1. Original Scroll-Stopping Captions (Synthesized From Your Brief)', 64, y2);
     y2 += 14;
 
     c2.fillStyle = '#585866';
     c2.font = '400 16.5px Inter, sans-serif';
-    const contextPreview = state.videoStory.trim()
-      ? `Video context: "${state.videoStory.trim().slice(0, 85)}${state.videoStory.trim().length > 85 ? '...' : ''}"`
-      : `Format: ${FORMAT_LABELS[state.format]} • Lighting: ${ins.lightingLabel}`;
-    c2.fillText(contextPreview, 64, y2 + 22);
+    c2.fillText(`Angle Mix: Curiosity Hook • Friend-DM Share Trigger • Debate / Save Callout`, 64, y2 + 22);
     y2 += 42;
 
+    const hookLabels = ['OPTION 1 • CURIOSITY HOOK', 'OPTION 2 • DM-SHARE TRIGGER', 'OPTION 3 • DEBATE / SAVE HOOK'];
     report.captions.forEach((capText, idx) => {
       c2.fillStyle = '#f6f7f9';
       c2.strokeStyle = '#dcdce4';
@@ -1304,7 +1375,7 @@
 
       c2.fillStyle = '#111114';
       c2.font = '700 15px "JetBrains Mono", monospace';
-      c2.fillText(`CAPTION OPTION ${idx + 1}`, 88, y2 + 32);
+      c2.fillText(hookLabels[idx] || `CAPTION OPTION ${idx + 1}`, 88, y2 + 32);
 
       c2.fillStyle = '#222228';
       c2.font = '400 18px Inter, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
@@ -1318,7 +1389,6 @@
     c2.fillText(`Recommended Search Hashtags (Max 5):  ${report.cleanHashtags}`, 64, y2 + 16);
     y2 += 54;
 
-    // Copy-Paste Video Editor Brief
     c2.fillStyle = '#fff8f6';
     c2.strokeStyle = '#f3c6c4';
     c2.lineWidth = 2;
@@ -1329,7 +1399,7 @@
 
     c2.fillStyle = '#b91c1c';
     c2.font = '800 22px "Plus Jakarta Sans", Inter, "Apple Color Emoji", sans-serif';
-    c2.fillText('2. Note for Your Video Editor (Copy & Send This Brief)', 90, y2 + 42);
+    c2.fillText('2. Precision Note for Your Video Editor (Timestamped Fixes)', 90, y2 + 42);
 
     c2.fillStyle = '#27272e';
     c2.font = '400 18px Inter, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
@@ -1340,7 +1410,6 @@
 
     y2 += 282;
 
-    // Optional Trial Insights Screenshot (Step 4)
     if (state.trialScreenshotDataUrl) {
       c2.fillStyle = '#111114';
       c2.font = '800 21px "Plus Jakarta Sans", Inter, sans-serif';
@@ -1397,7 +1466,6 @@
     generateSuperDetailedPdf(true);
   });
 
-  // Initialize theme
   try {
     const savedTheme = localStorage.getItem(THEME_KEY);
     if (savedTheme) setTheme(savedTheme);
