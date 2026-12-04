@@ -78,10 +78,8 @@
     const btn = $('accountStatusBtn');
     if (user && state.sessionUnlocked) {
       btn.textContent = `Hi, ${user.name.split(' ')[0]}`;
-    } else if (user) {
-      btn.textContent = 'Sign In';
     } else {
-      btn.textContent = 'Register';
+      btn.textContent = 'Sign In';
     }
   }
 
@@ -474,7 +472,7 @@
     $('detectedSpecTag').textContent = 'Ready';
   });
 
-  // Caption & Emoji-Safe Counters (Using Array.from for accurate Unicode emoji counts)
+  // Caption & Emoji-Safe Counters
   $('targetKeywordInput').addEventListener('input', (e) => { state.targetKeyword = e.target.value; });
   $('captionInput').addEventListener('input', (e) => {
     state.caption = e.target.value;
@@ -596,19 +594,14 @@
     const savedUser = getSavedUser();
     gateModal.hidden = false;
 
-    if (savedUser) {
-      // Returning user on this device -> show simple Email + Local Password sign-in
-      $('gateStepTag').textContent = 'WELCOME BACK';
-      $('gateModalTitle').textContent = 'Sign In to Unlock Your PDF';
-      loginView.hidden = false;
-      registerForm.hidden = true;
-      $('loginEmailInput').value = savedUser.email || '';
-      $('loginPasswordInput').value = '';
-      $('loginErrorText').hidden = true;
-    } else {
-      // First-time user -> show 3-step Formspree form
-      showRegisterStep(1);
-    }
+    // Always show Sign-In view first; 3-step registration only opens when user clicks "New here?"
+    $('gateStepTag').textContent = 'SIGN IN';
+    $('gateModalTitle').textContent = 'Unlock Your ScrollTest PDF Report';
+    loginView.hidden = false;
+    registerForm.hidden = true;
+    $('loginEmailInput').value = savedUser ? (savedUser.email || '') : '';
+    $('loginPasswordInput').value = '';
+    $('loginErrorText').hidden = true;
   }
 
   function showRegisterStep(stepNum) {
@@ -620,8 +613,8 @@
     $('gateStepTag').textContent = `STEP ${stepNum} OF 3`;
     $('gateModalTitle').textContent = stepNum === 3
       ? 'Your PDF Report Is Ready'
-      : 'Unlock Your ScrollTest PDF Report';
-    $('switchToLoginBtn').hidden = !getSavedUser();
+      : 'Create Your ScrollTest Profile';
+    $('switchToLoginBtn').hidden = false;
   }
 
   $('closeGateBtn').addEventListener('click', () => { gateModal.hidden = true; });
@@ -664,10 +657,10 @@
     e.preventDefault();
     const name = $('regNameInput').value.trim();
     const email = $('regEmailInput').value.trim();
-    const organisation = $('regOrgInput').value.trim();
+    const creatorOrAgency = $('regOrgInput').value.trim();
     const localPassword = $('regPasswordInput').value;
 
-    if (!name || !email || !organisation || localPassword.length < 4) {
+    if (!name || !email || !creatorOrAgency || localPassword.length < 4) {
       $('step2Error').textContent = 'Please fill in all fields (password must be at least 4 characters).';
       $('step2Error').hidden = false;
       return;
@@ -682,7 +675,7 @@
     localStorage.setItem(USER_AUTH_KEY, JSON.stringify({
       name,
       email,
-      organisation,
+      organisation: creatorOrAgency,
       password: localPassword,
       purpose: state.selectedPurpose,
       source: state.selectedSource
@@ -698,12 +691,10 @@
           referral_source: state.selectedSource,
           name,
           email,
-          organisation
+          creator_or_agency: creatorOrAgency
         })
       });
-    } catch (_) {
-      // Even if offline, allow user to unlock their local report
-    }
+    } catch (_) {}
 
     submitBtn.disabled = false;
     submitBtn.textContent = 'Unlock Report →';
@@ -719,7 +710,13 @@
     const email = $('loginEmailInput').value.trim().toLowerCase();
     const pass = $('loginPasswordInput').value;
 
-    if (!saved || saved.email.toLowerCase() !== email || saved.password !== pass) {
+    if (!saved) {
+      $('loginErrorText').textContent = 'No account saved on this device yet. Tap "New here?" below to set up your profile.';
+      $('loginErrorText').hidden = false;
+      return;
+    }
+
+    if (saved.email.toLowerCase() !== email || saved.password !== pass) {
       $('loginErrorText').textContent = 'Email or password does not match the profile saved on this device.';
       $('loginErrorText').hidden = false;
       return;
@@ -932,7 +929,6 @@
     return { score, items, editorNotes, caption };
   }
 
-  // Wrap text onto HTML5 Canvas (preserves all color emojis natively!)
   function drawWrappedCanvasText(c, text, x, y, maxWidth, lineHeight, maxLines = 10) {
     const words = Array.from(text.split(' '));
     let line = '';
@@ -957,7 +953,6 @@
     return y;
   }
 
-  // Generate Attractive, Emoji-Preserving .PDF Directly on Mobile & Desktop
   async function generateEmojiRichPdf() {
     if (!window.jspdf || !window.jspdf.jsPDF) {
       alert('PDF tool is still loading—please tap again in 1 second.');
@@ -970,14 +965,13 @@
 
     const pCanvas = $('pdfRenderCanvas');
     const c = pCanvas.getContext('2d');
-    const W = pCanvas.width;   // 1240px (A4 high-DPI)
-    const H = pCanvas.height;  // 1754px
+    const W = pCanvas.width;
+    const H = pCanvas.height;
 
-    // Background
     c.fillStyle = '#ffffff';
     c.fillRect(0, 0, W, H);
 
-    // Top Accent Header Banner
+    // Top Header Banner
     c.fillStyle = '#111114';
     c.fillRect(0, 0, W, 175);
 
@@ -1017,7 +1011,6 @@
     c.font = '700 20px Inter, sans-serif';
     c.fillText(report.score >= 80 ? '✅ Strong Technical Setup' : '💡 Easy Tweaks Available', 96, 348);
 
-    // Honest Reality Check Box inside Hero Card
     c.fillStyle = '#111114';
     c.font = '700 19px Inter, sans-serif';
     c.fillText('Honest Reality Check:', 410, 250);
@@ -1034,7 +1027,6 @@
       5
     );
 
-    // Optional Video/Slide Thumbnail on Top Right if Uploaded
     if (state.capturedFrameDataUrl) {
       await new Promise((resolve) => {
         const thumb = new Image();
@@ -1052,7 +1044,6 @@
       });
     }
 
-    // Section: What Worked & What Can Be Done Better
     let y = 450;
     c.fillStyle = '#111114';
     c.font = '800 26px "Plus Jakarta Sans", Inter, sans-serif';
@@ -1079,7 +1070,6 @@
       y += 108;
     });
 
-    // Dedicated Note for Video Editor Box
     y += 10;
     c.fillStyle = '#fff8f6';
     c.strokeStyle = '#f3c6c4';
@@ -1102,7 +1092,6 @@
 
     y += 195;
 
-    // Trend Reference Link or Caption Snapshot (with full Emoji support)
     if (state.isTrend && state.trendLink.trim()) {
       c.fillStyle = '#111114';
       c.font = '700 19px Inter, sans-serif';
@@ -1119,7 +1108,6 @@
       drawWrappedCanvasText(c, report.caption, 64, y + 46, W - 128, 25, 3);
     }
 
-    // Export high-resolution canvas directly as a real .PDF file
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
     const imgData = pCanvas.toDataURL('image/jpeg', 0.92);
