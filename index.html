@@ -3,17 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>ScrollTest — Instagram Pre-Flight &amp; 3s Audition Studio</title>
+  <title>ScrollTest — Check Your Instagram Post Before You Publish</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
-  <!-- jsPDF for direct client-side .pdf downloads on mobile & desktop -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
-  <!-- TOP STUDIO INSPECTOR HEADER -->
+  <!-- TOP BAR -->
   <header class="topbar">
     <div class="topbar-left">
       <div class="brand-mark" aria-hidden="true">
@@ -22,44 +21,45 @@
       </div>
       <div class="brand-text">
         <span class="brand-name">ScrollTest</span>
-        <span class="brand-badge">PRE-FLIGHT STUDIO</span>
+        <span class="brand-badge">POST CHECKER</span>
       </div>
     </div>
 
     <div class="topbar-center">
-      <div class="workspace-selector" title="Switch or add local brand profile">
-        <span class="ws-label">Workspace</span>
-        <select id="workspaceSelect" aria-label="Brand Workspace"></select>
-        <button type="button" id="addWorkspaceBtn" class="icon-btn" title="New Brand Profile">+</button>
+      <div class="workspace-selector" title="Switch or add a page/client profile">
+        <span class="ws-label">Page</span>
+        <select id="workspaceSelect" aria-label="Page Profile"></select>
+        <button type="button" id="addWorkspaceBtn" class="icon-btn" title="Add another page or client">+</button>
       </div>
     </div>
 
     <div class="topbar-right">
+      <button type="button" id="accountStatusBtn" class="ghost-btn small" title="Local profile sign-in">Sign In</button>
       <div class="theme-pill" role="group" aria-label="Canvas theme">
         <button type="button" class="theme-btn active" data-theme-val="light">Light</button>
         <button type="button" class="theme-btn" data-theme-val="dark">Dark</button>
       </div>
       <button type="button" id="exportPdfBtn" class="primary-btn">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        <span>Export PDF</span>
+        <span>Get PDF Report</span>
       </button>
     </div>
   </header>
 
-  <!-- MOBILE STEP NAVIGATION (Visible on screens < 960px) -->
+  <!-- MOBILE STEP NAVIGATION -->
   <nav class="mobile-tabs" aria-label="Studio Sections">
-    <button type="button" class="m-tab active" data-pane="pane-setup">1. Setup</button>
-    <button type="button" class="m-tab" data-pane="pane-canvas">2. Simulator</button>
-    <button type="button" class="m-tab" data-pane="pane-audit">3. Audit &amp; PDF</button>
+    <button type="button" class="m-tab active" data-pane="pane-setup">1. Upload</button>
+    <button type="button" class="m-tab" data-pane="pane-canvas">2. Preview</button>
+    <button type="button" class="m-tab" data-pane="pane-audit">3. Check &amp; PDF</button>
   </nav>
 
-  <!-- THREE-COLUMN VISUVATE-STYLE STUDIO WORKSPACE -->
+  <!-- THREE-COLUMN STUDIO WORKSPACE -->
   <main class="studio-grid">
-    <!-- LEFT PANE: LAYERS, FORMAT PRESETS & ASPECT RATIOS -->
+    <!-- LEFT PANE: UPLOAD, STYLE & SIZE -->
     <aside id="pane-setup" class="pane pane-left active-pane">
       <div class="pane-header">
-        <span class="pane-title">01 / MEDIA &amp; FORMAT</span>
-        <span class="mono-tag" id="detectedSpecTag">No file loaded</span>
+        <span class="pane-title">01 / UPLOAD &amp; STYLE</span>
+        <span class="mono-tag" id="detectedSpecTag">Ready</span>
       </div>
 
       <!-- UPLOAD DROPZONE -->
@@ -69,143 +69,137 @@
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
         </div>
         <div class="upload-copy">
-          <strong>Tap to upload Reel or Carousel</strong>
-          <span>MP4, MOV, JPG, PNG (up to 20 slides). Runs 100% on your device.</span>
+          <strong>Tap to add your Reel or Photos</strong>
+          <span>Pick a video or up to 20 carousel slides. Everything stays privately on your phone.</span>
         </div>
       </label>
 
       <div class="demo-row">
-        <button type="button" id="loadSampleBtn" class="ghost-btn">Load Sample Preview</button>
-        <button type="button" id="clearMediaBtn" class="ghost-btn">Reset</button>
+        <button type="button" id="loadSampleBtn" class="ghost-btn">Try Sample Post</button>
+        <button type="button" id="clearMediaBtn" class="ghost-btn">Clear</button>
       </div>
 
-      <!-- 7 FORMAT PRESETS -->
+      <!-- 7 CONTENT STYLES -->
       <div class="control-group">
         <div class="group-label">
-          <span>Content Format (Reweights Rules)</span>
+          <span>What kind of post is this?</span>
         </div>
         <div class="pill-grid" id="formatPills">
-          <button type="button" class="select-pill active" data-format="talking-head">Talking Head / Edu</button>
-          <button type="button" class="select-pill" data-format="cinematic">Cinematic / Textless</button>
-          <button type="button" class="select-pill" data-format="comedy">Comedy / POV Skit</button>
+          <button type="button" class="select-pill active" data-format="talking-head">Talking / Tips</button>
+          <button type="button" class="select-pill" data-format="cinematic">Aesthetic / No-Text</button>
+          <button type="button" class="select-pill" data-format="comedy">Comedy / Skit</button>
           <button type="button" class="select-pill" data-format="transformation">Before &amp; After</button>
-          <button type="button" class="select-pill" data-format="product">Product / Local Spot</button>
-          <button type="button" class="select-pill" data-format="trend">Audio Sync / Trend</button>
-          <button type="button" class="select-pill" data-format="carousel">Carousel (Multi-Slide)</button>
+          <button type="button" class="select-pill" data-format="product">Product / Place</button>
+          <button type="button" class="select-pill" data-format="trend">Trending Audio</button>
+          <button type="button" class="select-pill" data-format="carousel">Photo Carousel</button>
         </div>
       </div>
 
-      <!-- ALL ALLOWED INSTAGRAM ASPECT RATIOS -->
+      <!-- ALL ALLOWED INSTAGRAM SIZES -->
       <div class="control-group">
         <div class="group-label">
-          <span>Aspect Ratio Frame</span>
-          <span class="mono-sub" id="ratioDimensionHint">1080 × 1920 px</span>
+          <span>Post Shape &amp; Size</span>
+          <span class="mono-sub" id="ratioDimensionHint">Full Screen</span>
         </div>
         <div class="ratio-grid" id="ratioPills">
           <button type="button" class="ratio-pill active" data-ratio="9:16">9:16<small>Reels</small></button>
-          <button type="button" class="ratio-pill" data-ratio="4:5">4:5<small>Portrait</small></button>
-          <button type="button" class="ratio-pill" data-ratio="3:4">3:4<small>Grid Native</small></button>
+          <button type="button" class="ratio-pill" data-ratio="4:5">4:5<small>Tall Feed</small></button>
+          <button type="button" class="ratio-pill" data-ratio="3:4">3:4<small>Grid Fit</small></button>
           <button type="button" class="ratio-pill" data-ratio="1:1">1:1<small>Square</small></button>
           <button type="button" class="ratio-pill" data-ratio="16:9">16:9<small>Wide</small></button>
-          <button type="button" class="ratio-pill" data-ratio="1.91:1">1.91:1<small>Landscape</small></button>
+          <button type="button" class="ratio-pill" data-ratio="1.91:1">1.91:1<small>Banner</small></button>
         </div>
       </div>
 
-      <!-- CREATIVE CONTEXT TOGGLES -->
+      <!-- SIMPLE POST DETAILS -->
       <div class="control-group">
         <div class="group-label">
-          <span>Creative &amp; File Context</span>
+          <span>Quick Post Details</span>
         </div>
         <label class="toggle-row">
-          <span>Reel has no on-screen text (visual-first)</span>
+          <span>No text on screen (visual only)</span>
           <input type="checkbox" id="textlessToggle" />
         </label>
         <label class="toggle-row">
-          <span>Spoken dialogue / voiceover present</span>
+          <span>Someone is talking in the video</span>
           <input type="checkbox" id="dialogueToggle" checked />
         </label>
         <label class="toggle-row">
-          <span>Clean export (no TikTok/CapCut watermark)</span>
+          <span>No TikTok or editing app watermark</span>
           <input type="checkbox" id="cleanExportToggle" checked />
         </label>
         <label class="toggle-row">
-          <span>Includes a clear "DM to a friend" trigger</span>
+          <span>Makes people want to DM it to a friend</span>
           <input type="checkbox" id="dmTriggerToggle" />
         </label>
       </div>
 
-      <!-- WORKSPACE BACKUP -->
+      <!-- SAVE PROGRESS -->
       <div class="control-group compact-footer">
-        <button type="button" id="exportJsonBtn" class="ghost-btn small">Backup Data (.json)</button>
+        <button type="button" id="exportJsonBtn" class="ghost-btn small">Save Progress</button>
         <label for="importJsonInput" class="ghost-btn small">
-          Restore (.json)
+          Load Saved
           <input type="file" id="importJsonInput" accept=".json" hidden />
         </label>
       </div>
     </aside>
 
-    <!-- CENTER PANE: LIVE DOT-GRID DESIGN CANVAS & SIMULATOR -->
+    <!-- CENTER PANE: LIVE PREVIEW -->
     <section id="pane-canvas" class="pane pane-center">
       <div class="canvas-toolbar">
         <div class="tool-cluster">
-          <button type="button" class="chip-btn active" id="overlaySafeBtn">UI Safe Zones</button>
-          <button type="button" class="chip-btn" id="overlayGridBtn">3:4 Grid Crop</button>
+          <button type="button" class="chip-btn active" id="overlaySafeBtn">Button Cover Check</button>
+          <button type="button" class="chip-btn" id="overlayGridBtn">Profile Grid Crop</button>
           <button type="button" class="chip-btn" id="overlayCleanBtn">Clean View</button>
         </div>
         <div class="tool-cluster">
           <button type="button" class="chip-btn" id="muteToggleBtn">Muted</button>
-          <button type="button" class="chip-btn" id="loopSeamBtn" title="Test final 2s into first 2s">Test Loop Seam</button>
+          <button type="button" class="chip-btn" id="loopSeamBtn" title="Check how the ending loops back to the start">Loop Check</button>
         </div>
       </div>
 
       <div class="canvas-stage">
-        <!-- PHONE / FEED VIEWPORT -->
         <div class="device-shell ratio-9-16" id="deviceShell">
-          <!-- 3.0s AUDITION PROGRESS BAR -->
+          <!-- 3.0s SCROLL TIMER -->
           <div class="audition-hud" id="auditionHud">
             <div class="audition-bar-track">
               <div class="audition-bar-fill" id="auditionBarFill"></div>
             </div>
             <div class="audition-meta">
-              <span id="auditionTimerText">0.0s / 3.0s AUDITION WINDOW</span>
+              <span id="auditionTimerText">0.0s / 3.0s FIRST IMPRESSION</span>
               <span id="audioStateBadge">MUTED</span>
             </div>
           </div>
 
-          <!-- MEDIA STAGE -->
+          <!-- MEDIA VIEWPORT -->
           <div class="media-viewport" id="mediaViewport">
             <video id="previewVideo" playsinline muted loop hidden></video>
             <img id="previewImage" alt="Slide preview" hidden />
 
-            <!-- BUILT-IN INTERACTIVE SAMPLE PLACEHOLDER -->
             <div class="sample-card" id="samplePlaceholder">
-              <span class="sample-kicker">LIVE VIEWPORT</span>
-              <h2>Upload your Reel or Carousel to stress-test the first 3 seconds.</h2>
-              <p>Inspect muted scroll clarity, safe-zone collisions, and 3:4 profile grid crops before publishing.</p>
+              <span class="sample-kicker">LIVE PREVIEW</span>
+              <h2>See how your post looks before anyone scrolls past.</h2>
+              <p>Check if Instagram buttons cover your text, test the first 3 seconds on mute, and unlock your full PDF report.</p>
             </div>
 
-            <!-- INSTAGRAM REELS / FEED UI OVERLAYS -->
+            <!-- INSTAGRAM SCREEN OVERLAYS -->
             <div class="ig-ui-layer" id="igUiLayer">
-              <!-- Top Nav Collision Zone -->
               <div class="safe-zone zone-top">
-                <span>Top Status &amp; Header Zone (14%)</span>
+                <span>Top Screen Icons</span>
               </div>
 
-              <!-- 3:4 Profile Grid Crop Guide (for 4:5 and 1:1) -->
               <div class="grid-crop-guide" id="gridCropGuide" hidden>
                 <div class="grid-crop-box">
-                  <span class="crop-label">3:4 Profile Grid Safe Area</span>
+                  <span class="crop-label">Visible on Profile Grid</span>
                 </div>
               </div>
 
-              <!-- Carousel Controls -->
               <div class="carousel-hud" id="carouselHud" hidden>
                 <span class="slide-pill" id="slideCounterPill">1 / 1</span>
                 <button type="button" class="slide-nav prev" id="prevSlideBtn" aria-label="Previous slide">&#8249;</button>
                 <button type="button" class="slide-nav next" id="nextSlideBtn" aria-label="Next slide">&#8250;</button>
               </div>
 
-              <!-- Right Action Icons Collision Zone -->
               <div class="safe-zone zone-right">
                 <div class="ig-actions">
                   <span class="ig-dot">&#9825;</span>
@@ -215,98 +209,264 @@
                 </div>
               </div>
 
-              <!-- Bottom Caption & Audio Collision Zone -->
               <div class="safe-zone zone-bottom">
-                <div class="ig-handle">@yourbrand &bull; Follow</div>
-                <div class="ig-caption-preview" id="liveCaptionOverlay">Your opening hook line appears right here before "...more"</div>
-                <div class="ig-audio-line">&#9835; Original Audio &bull; Safe-Zone Mask</div>
+                <div class="ig-handle">@yourpage &bull; Follow</div>
+                <div class="ig-caption-preview" id="liveCaptionOverlay">Your opening caption line appears here...</div>
+                <div class="ig-audio-line">&#9835; Original Audio &bull; Button Zone</div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- TACTILE VISUVATE-STYLE HOLD & SWIPE CONTROLS -->
         <div class="stage-actions">
           <button type="button" id="holdScrollBtn" class="tactile-hold-btn">
             <span class="pulse-ring"></span>
-            <span id="holdBtnLabel">Hold for 3.0s Muted Scroll Test</span>
+            <span id="holdBtnLabel">Hold to Test 3s Muted Scroll</span>
           </button>
-          <button type="button" id="swipeTestBtn" class="ghost-btn" hidden>Test Slide 1 &rarr; 2 Swipe</button>
+          <button type="button" id="swipeTestBtn" class="ghost-btn" hidden>Preview Slide 1 &rarr; 2</button>
         </div>
       </div>
     </section>
 
-    <!-- RIGHT PANE: DIAGNOSTICS, CAPTION SEO, TRIAL CALIBRATION & PDF -->
+    <!-- RIGHT PANE: WHAT WE CHECK, TREND CONTEXT, TRIAL SCREENSHOT & PDF UNLOCK -->
     <aside id="pane-audit" class="pane pane-right">
       <div class="pane-header">
-        <span class="pane-title">03 / DIAGNOSTICS</span>
-        <span class="mono-tag" id="visualMotionTag">Motion: —</span>
+        <span class="pane-title">03 / CHECKLIST &amp; REPORT</span>
+        <span class="mono-tag" id="visualMotionTag">7 Checks Active</span>
       </div>
 
-      <!-- SCORE + UPFRONT HONEST DISCLAIMER -->
+      <!-- LOCKED SCORE TEASER CARD -->
       <div class="score-card">
         <div class="score-top">
           <div>
-            <span class="score-eyebrow">TECHNICAL &amp; STRUCTURAL READINESS</span>
+            <span class="score-eyebrow">YOUR POST REPORT</span>
             <div class="score-number">
-              <strong id="readinessScore">78</strong><span>/ 100</span>
+              <strong>??</strong><span>/ 100</span>
             </div>
           </div>
-          <span class="status-pill" id="readinessVerdict">Low Friction</span>
+          <span class="status-pill warn">Score Inside PDF</span>
         </div>
         <p class="disclaimer-box">
-          <strong>Reality Check:</strong> Instagram can be unpredictable—a post with a lower score here can still go viral if the humor, timing, or emotion hits, and a 95/100 post can still miss. This tool only flags <em>preventable technical friction</em> (UI overlaps, ratio crops, missing search keywords), never creative taste.
+          <strong>Honest Heads-Up:</strong> Instagram can be unpredictable—a post that scores lower here can still blow up if the timing or joke lands, and a high-scoring post can still miss. Your PDF reveals your score, simple fixes, and a ready-to-send note for your editor.
         </p>
       </div>
 
-      <!-- CAPTION & SOCIAL SEO CHECKER -->
+      <!-- CAPTION & SEARCH WORDS (SUPPORTS EMOJIS) -->
       <div class="control-group">
         <div class="group-label">
-          <span>Caption &amp; Search Indexing</span>
+          <span>Your Caption &amp; Search Topic</span>
           <button type="button" id="copyCaptionBtn" class="link-btn">Copy Caption</button>
         </div>
-        <input type="text" id="targetKeywordInput" class="studio-input" placeholder="Target search phrase (e.g., Mumbai streetwear)" />
-        <textarea id="captionInput" class="studio-textarea" rows="3" placeholder="Write or paste your caption + hashtags..."></textarea>
+        <input type="text" id="targetKeywordInput" class="studio-input" placeholder="Main topic people search for (e.g. Mumbai street food 🍜)" />
+        <textarea id="captionInput" class="studio-textarea" rows="3" placeholder="Paste your caption & hashtags (emojis supported ✨)..."></textarea>
         <div class="seo-metrics">
-          <span id="foldCountBadge" class="mini-stat">Opening hook: 0/125 chars</span>
+          <span id="foldCountBadge" class="mini-stat">First line: 0/125 letters</span>
           <span id="hashtagCountBadge" class="mini-stat">Hashtags: 0/5 max</span>
         </div>
       </div>
 
-      <!-- OBJECTIVE FRICTION & CONTEXT CHECKLIST -->
+      <!-- NEW: IS THIS A MEME / TREND SECTION -->
+      <div class="control-group trend-card">
+        <label class="toggle-row transparent-toggle">
+          <span><strong>Is this a meme / trend?</strong></span>
+          <input type="checkbox" id="isTrendToggle" />
+        </label>
+        <div id="trendFields" class="trend-fields" hidden>
+          <textarea id="trendNotesInput" class="studio-textarea" rows="2" placeholder="Briefly explain the trend or joke (emojis welcome 😂)..."></textarea>
+          <input type="url" id="trendLinkInput" class="studio-input" placeholder="Paste link to the trending Reel or post (optional)" />
+          <span class="helper-text">We'll include this trend context &amp; link in your PDF report and editor brief.</span>
+        </div>
+      </div>
+
+      <!-- PARAMETERS BEING CHECKED (SCORE & TIPS REVEALED IN PDF) -->
       <div class="control-group">
         <div class="group-label">
-          <span>Pre-Flight Audit Breakdown</span>
+          <span>What Your PDF Report Will Grade</span>
+          <span class="mono-sub">7 Checks</span>
         </div>
-        <ul class="audit-list" id="auditChecklist"></ul>
+        <ul class="audit-list" id="parameterPreviewList">
+          <li class="audit-item">
+            <div class="audit-item-head">
+              <span>1. Watermark &amp; Originality Check</span>
+              <span class="badge-tag badge-info">QUEUED</span>
+            </div>
+            <p>Checks if editing app logos could hurt your reach.</p>
+          </li>
+          <li class="audit-item">
+            <div class="audit-item-head">
+              <span>2. Button &amp; Profile Grid Overlap</span>
+              <span class="badge-tag badge-info">QUEUED</span>
+            </div>
+            <p>Checks if Instagram icons or grid crops hide your text.</p>
+          </li>
+          <li class="audit-item">
+            <div class="audit-item-head">
+              <span>3. Muted First-3-Seconds Clarity</span>
+              <span class="badge-tag badge-info">QUEUED</span>
+            </div>
+            <p>Checks if viewers get the point with sound turned off.</p>
+          </li>
+          <li class="audit-item">
+            <div class="audit-item-head">
+              <span>4. Opening Pace &amp; Movement</span>
+              <span class="badge-tag badge-info">QUEUED</span>
+            </div>
+            <p>Checks if the opening frames grab attention fast enough.</p>
+          </li>
+          <li class="audit-item">
+            <div class="audit-item-head">
+              <span>5. Search Topic &amp; Hashtag Count</span>
+              <span class="badge-tag badge-info">QUEUED</span>
+            </div>
+            <p>Checks your opening words and 5-hashtag limit.</p>
+          </li>
+          <li class="audit-item">
+            <div class="audit-item-head">
+              <span>6. Friend-Share ("DM") Appeal</span>
+              <span class="badge-tag badge-info">QUEUED</span>
+            </div>
+            <p>Checks if viewers have a reason to send this to a friend.</p>
+          </li>
+          <li class="audit-item">
+            <div class="audit-item-head">
+              <span>7. Video Editor Fix Note</span>
+              <span class="badge-tag badge-info">INCLUDED</span>
+            </div>
+            <p>Ready-to-copy brief for your editor if changes are needed.</p>
+          </li>
+        </ul>
       </div>
 
-      <!-- POST-TRIAL / INSIGHTS CALIBRATION LOG (LOCAL STORAGE) -->
+      <!-- TRIAL REEL / INSIGHTS SCREENSHOT & STATS -->
       <div class="control-group trial-box">
         <div class="group-label">
-          <span>Post-Trial / Insights Log (Optional)</span>
+          <span>Trial Reel / Insights Screenshot</span>
           <span class="mono-sub" id="savedRunsCount">0 saved</span>
         </div>
-        <p class="helper-text">Came back after posting or running a Trial Reel? Log your real stats to track your account's skip rate &amp; share ratio over time.</p>
+        <p class="helper-text">Already tested this as a Trial Reel? Attach your Insights screenshot and numbers to log it in your report.</p>
+        <label for="trialScreenshotInput" class="ghost-btn small screenshot-upload-btn">
+          <span id="trialScreenshotLabel">+ Attach Insights Screenshot</span>
+          <input type="file" id="trialScreenshotInput" accept="image/*" hidden />
+        </label>
+        <img id="trialScreenshotPreview" class="trial-thumb" alt="Trial insights screenshot" hidden />
         <div class="trial-inputs">
           <input type="number" id="trialSkipInput" class="studio-input" placeholder="3s Skip %" min="0" max="100" />
-          <input type="number" id="trialReachInput" class="studio-input" placeholder="Reach" min="1" />
-          <input type="number" id="trialSharesInput" class="studio-input" placeholder="DM Shares" min="0" />
+          <input type="number" id="trialReachInput" class="studio-input" placeholder="Views/Reach" min="1" />
+          <input type="number" id="trialSharesInput" class="studio-input" placeholder="Shares" min="0" />
         </div>
         <div class="trial-actions">
-          <button type="button" id="saveTrialBtn" class="secondary-btn">Save Run to Device</button>
-          <span class="mono-sub" id="benchmarkSummary">Avg Sends/Reach: —</span>
+          <button type="button" id="saveTrialBtn" class="secondary-btn">Save Results</button>
+          <span class="mono-sub" id="benchmarkSummary">Avg Share Rate: —</span>
         </div>
       </div>
 
-      <!-- MOBILE-FRIENDLY DIRECT PDF BUTTON -->
+      <!-- DIRECT PDF CTA -->
       <button type="button" id="exportPdfBottomBtn" class="primary-btn full-width">
-        Download Full Audit Report (.PDF)
+        Unlock Score &amp; Download PDF
       </button>
     </aside>
   </main>
 
-  <!-- HIDDEN CANVAS FOR FRAME EXTRACTION & MOTION ANALYSIS -->
+  <!-- 3-STEP FORMSPREE GATE & LOCAL DEVICE SIGN-IN MODAL -->
+  <div class="modal-backdrop" id="gateModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="gateModalTitle">
+      <div class="modal-head">
+        <div>
+          <span class="mono-tag" id="gateStepTag">STEP 1 OF 3</span>
+          <h3 id="gateModalTitle">Unlock Your ScrollTest PDF Report</h3>
+        </div>
+        <button type="button" id="closeGateBtn" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+
+      <!-- RETURNING USER LOCAL SIGN-IN VIEW -->
+      <form id="loginView" class="gate-form" hidden>
+        <p class="helper-text">Welcome back! Sign in with the email and password saved on this device to download your PDF.</p>
+        <div class="field-stack">
+          <label class="field-label">Email Address</label>
+          <input type="email" id="loginEmailInput" class="studio-input" required placeholder="you@example.com" />
+        </div>
+        <div class="field-stack">
+          <label class="field-label">Local Device Password</label>
+          <input type="password" id="loginPasswordInput" class="studio-input" required placeholder="Enter your saved password" />
+        </div>
+        <p class="error-text" id="loginErrorText" hidden></p>
+        <button type="submit" class="primary-btn full-width">Sign In &amp; Download PDF</button>
+        <button type="button" id="switchToRegisterBtn" class="link-btn center-link">New here or need to register? Complete 3-step setup</button>
+      </form>
+
+      <!-- 3-STEP REGISTRATION FORM (FORMSPREE: https://formspree.io/f/xgaywlyb) -->
+      <form id="registerForm" class="gate-form">
+        <!-- STEP 1: PURPOSE & REFERRAL SOURCE -->
+        <div id="regStep1" class="reg-step">
+          <div class="field-stack">
+            <label class="field-label">1. What are you using ScrollTest for?</label>
+            <div class="choice-grid" id="purposeChoices">
+              <button type="button" class="choice-pill" data-val="Personal">Personal</button>
+              <button type="button" class="choice-pill" data-val="Professional">Professional</button>
+              <button type="button" class="choice-pill" data-val="Educational">Educational</button>
+              <button type="button" class="choice-pill" data-val="Others">Others</button>
+            </div>
+          </div>
+
+          <div class="field-stack">
+            <label class="field-label">2. Where did you hear about ScrollTest?</label>
+            <div class="choice-grid" id="sourceChoices">
+              <button type="button" class="choice-pill" data-val="LinkedIn">LinkedIn</button>
+              <button type="button" class="choice-pill" data-val="Instagram">Instagram</button>
+              <button type="button" class="choice-pill" data-val="Facebook">Facebook</button>
+              <button type="button" class="choice-pill" data-val="Git Hub">Git Hub</button>
+              <button type="button" class="choice-pill" data-val="Friends">Friends</button>
+              <button type="button" class="choice-pill" data-val="AI">AI</button>
+              <button type="button" class="choice-pill" data-val="Others">Others</button>
+            </div>
+          </div>
+
+          <p class="error-text" id="step1Error" hidden>Please pick one option for both questions to continue.</p>
+          <button type="button" id="toStep2Btn" class="primary-btn full-width">Continue to Step 2 &rarr;</button>
+          <button type="button" id="switchToLoginBtn" class="link-btn center-link" hidden>Already registered on this device? Sign in</button>
+        </div>
+
+        <!-- STEP 2: CONTACT, ORGANISATION & LOCAL PASSWORD -->
+        <div id="regStep2" class="reg-step" hidden>
+          <div class="field-stack">
+            <label class="field-label">Full Name</label>
+            <input type="text" id="regNameInput" class="studio-input" required placeholder="Your name" />
+          </div>
+          <div class="field-stack">
+            <label class="field-label">Email Address</label>
+            <input type="email" id="regEmailInput" class="studio-input" required placeholder="you@example.com" />
+          </div>
+          <div class="field-stack">
+            <label class="field-label">Organisation (can also mention 'freelancer')</label>
+            <input type="text" id="regOrgInput" class="studio-input" required placeholder="e.g. Agency name, brand, or freelancer" />
+          </div>
+          <div class="field-stack">
+            <label class="field-label">Create a Password (saved only on your device)</label>
+            <input type="password" id="regPasswordInput" class="studio-input" required minlength="4" placeholder="Used only to unlock your local profile" />
+            <span class="helper-text">Your password stays strictly on your phone/browser and is never shared.</span>
+          </div>
+
+          <p class="error-text" id="step2Error" hidden></p>
+          <div class="step-btn-row">
+            <button type="button" id="backToStep1Btn" class="ghost-btn">&larr; Back</button>
+            <button type="submit" id="submitFormspreeBtn" class="primary-btn">Unlock Report &rarr;</button>
+          </div>
+        </div>
+
+        <!-- STEP 3: READY & DIRECT DOWNLOAD -->
+        <div id="regStep3" class="reg-step" hidden>
+          <div class="ready-banner">
+            <strong>You're all set! &#9989;</strong>
+            <p>Your local profile is saved on this device. Next time you visit, just enter your email and password.</p>
+          </div>
+          <button type="button" id="finalDownloadPdfBtn" class="primary-btn full-width">Download PDF Report Now</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- HIDDEN CANVASES FOR FRAME ANALYSIS & HIGH-RES EMOJI PDF RENDERING -->
   <canvas id="analysisCanvas" width="270" height="480" hidden></canvas>
+  <canvas id="pdfRenderCanvas" width="1240" height="1754" hidden></canvas>
 </body>
 </html>
