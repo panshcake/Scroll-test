@@ -15,23 +15,27 @@
   <!-- CLEAN STUDIO HEADER -->
   <header class="topbar">
     <div class="topbar-left">
-      <div class="brand-mark" aria-hidden="true">
-        <span class="dot"></span><span class="dot"></span>
-        <span class="dot"></span><span class="dot"></span>
-      </div>
-      <div class="brand-text">
-        <span class="brand-name">ScrollTest</span>
-        <span class="brand-badge">POST CHECKER</span>
-      </div>
+      <button type="button" id="brandHomeBtn" class="brand-link-wrap" title="Back to Start">
+        <div class="brand-mark" aria-hidden="true">
+          <span class="dot"></span><span class="dot"></span>
+          <span class="dot"></span><span class="dot"></span>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">ScrollTest</span>
+          <span class="brand-badge">POST CHECKER</span>
+        </div>
+      </button>
     </div>
 
-    <!-- 3-STEP PROGRESS INDICATOR -->
-    <div class="stepper-bar" aria-label="Progress Steps">
+    <!-- DYNAMIC STEPPER BAR -->
+    <div class="stepper-bar" id="mainStepperBar" hidden aria-label="Progress Steps">
       <div class="step-node active" id="navStep1"><span>1</span> Upload &amp; Setup</div>
       <div class="step-line"></div>
       <div class="step-node" id="navStep2"><span>2</span> Live Preview</div>
       <div class="step-line"></div>
       <div class="step-node" id="navStep3"><span>3</span> Score &amp; PDF</div>
+      <div class="step-line"></div>
+      <div class="step-node" id="navStep4"><span>4</span> Trial Insights</div>
     </div>
 
     <div class="topbar-right">
@@ -45,13 +49,47 @@
 
   <main class="wizard-shell">
     <!-- ======================================================
-         STEP 1: UPLOAD, FORMAT (WITH MEME/TREND), TAGS & SIGN-IN
+         PRE-STEP 1: INTENT ROUTER (MAIN PRE-FLIGHT VS TRIAL INSIGHTS)
          ====================================================== -->
-    <section id="viewStep1" class="wizard-card">
+    <section id="viewPreStep" class="wizard-card prestep-card">
+      <div class="card-header center-text">
+        <span class="mono-tag">WELCOME TO SCROLLTEST</span>
+        <h1>What are you checking today?</h1>
+        <p>Choose your workflow so we tailor the steps and time you spend here.</p>
+      </div>
+
+      <div class="route-grid">
+        <button type="button" id="chooseMainFlowBtn" class="route-card">
+          <span class="route-badge">MAIN TOOL &bull; ~2 MIN</span>
+          <h2>Test a Post Before Publishing</h2>
+          <p>
+            Upload your draft Reel or Carousel. We analyze the actual video frames, pacing, audio, and safe zones, let you test the 3-second muted scroll, and build a detailed PDF with custom captions.
+          </p>
+          <span class="route-cta">Start Pre-Flight Check &rarr;</span>
+        </button>
+
+        <button type="button" id="chooseTrialFlowBtn" class="route-card secondary-route">
+          <span class="route-badge">POST-TEST &bull; ~1 MIN</span>
+          <h2>Upload Trial Reel Insights</h2>
+          <p>
+            Already posted a Trial Reel on Instagram? Upload your video alongside your Trial Insights screenshot to diagnose why viewers skipped or stayed and get an updated fix PDF.
+          </p>
+          <span class="route-cta">Go to Trial Insights &rarr;</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ======================================================
+         STEP 1: UPLOAD, FORMAT (WITH MEME/TREND), VIDEO CONTEXT & SIGN-IN
+         ====================================================== -->
+    <section id="viewStep1" class="wizard-card" hidden>
       <div class="card-header">
-        <span class="mono-tag">STEP 1 OF 3</span>
-        <h1>Set up your post for its 3-second test</h1>
-        <p>Upload your video or carousel photos, choose your format and topic tags, and sign in to unlock your live preview and detailed PDF audit.</p>
+        <div class="header-row-top">
+          <span class="mono-tag">STEP 1 OF 4</span>
+          <button type="button" id="backToPreStepBtn" class="link-btn">&larr; Switch Mode</button>
+        </div>
+        <h1>Upload your post &amp; tell us what's happening</h1>
+        <p>ScrollTest inspects your video's real frames, lighting, motion, and audio—plus your short context—to write accurate captions and diagnostics.</p>
       </div>
 
       <div class="setup-grid">
@@ -66,9 +104,13 @@
               </div>
               <div class="upload-copy">
                 <strong id="uploadTitleText">Tap to choose your Reel or Carousel</strong>
-                <span id="uploadSubText">MP4, MOV, JPG, or PNG (up to 20 slides). Processed privately on your device.</span>
+                <span id="uploadSubText">MP4, MOV, JPG, or PNG (up to 20 slides). Analyzed privately on your device.</span>
               </div>
             </label>
+            <div id="liveScanPill" class="scan-status-bar" hidden>
+              <span class="scan-dot"></span>
+              <span id="liveScanText">Scanning video frames &amp; audio...</span>
+            </div>
           </div>
 
           <!-- FORMAT PRESETS (INCLUDING MEME / TREND ON THE LEFT) -->
@@ -86,9 +128,9 @@
 
             <!-- EXPANDS WHEN MEME / TREND IS SELECTED -->
             <div id="trendContextBox" class="sub-card" hidden>
-              <label class="sub-label">Tell us about this meme or trend (optional)</label>
-              <textarea id="trendNotesInput" class="studio-textarea" rows="2" placeholder="What's the joke, audio, or trend format? (emojis welcome 😂)..."></textarea>
-              <input type="url" id="trendLinkInput" class="studio-input" placeholder="Paste link to the trending Reel or reference post (optional)" />
+              <label class="sub-label">What's the meme, joke, or trend format? (optional)</label>
+              <textarea id="trendNotesInput" class="studio-textarea" rows="2" placeholder="Describe the punchline, audio, or trend setup (emojis welcome 😂)..."></textarea>
+              <input type="url" id="trendLinkInput" class="studio-input" placeholder="Paste link to the reference Reel or trend (optional)" />
             </div>
           </div>
 
@@ -109,15 +151,20 @@
           </div>
         </div>
 
-        <!-- RIGHT COLUMN: TOPIC TAGS, QUICK DETAILS & OPTIONAL TRIAL SCREENSHOT -->
+        <!-- RIGHT COLUMN: WHAT'S IN THE VIDEO + TOPIC TAGS + DETAILS -->
         <div class="setup-col">
-          <!-- VIDEO TOPIC TAGS WITH BUILT-IN SUGGESTIONS (FOR CAPTION GENERATION) -->
+          <!-- REAL VIDEO CONTEXT SUMMARY (SO CAPTIONS ARE ACTUALLY ACCURATE) -->
+          <div class="field-block">
+            <label class="block-label">4. What happens in this video? <span class="req">*Helps write true captions</span></label>
+            <textarea id="videoStoryInput" class="studio-textarea" rows="3" placeholder="In 1–2 sentences, describe what happens or what you're showing/saying (e.g. 'Late night rain drive across Bandra Sea Link with chill lo-fi music' or 'Testing 3 budget iced coffees in Mumbai')..."></textarea>
+          </div>
+
+          <!-- VIDEO TOPIC TAGS WITH BUILT-IN SUGGESTIONS -->
           <div class="field-block">
             <div class="label-row">
-              <label class="block-label">4. Video Topic Tags <span class="req">*Pick or add at least 1</span></label>
+              <label class="block-label">5. Topic Tags <span class="req">*Pick 1–5</span></label>
               <span class="mono-sub" id="tagCounterText">0 selected</span>
             </div>
-            <p class="helper-text">Tap built-in tags or type your own so your PDF generates tailored caption options.</p>
             <div class="tag-cloud" id="builtinTagCloud">
               <button type="button" class="tag-chip" data-tag="Relatable Life">Relatable Life</button>
               <button type="button" class="tag-chip" data-tag="Comedy & POV">Comedy &amp; POV</button>
@@ -134,7 +181,7 @@
             </div>
 
             <div class="custom-tag-row">
-              <input type="text" id="customTagInput" class="studio-input" placeholder="Add a custom tag (e.g. Mumbai cafes, skincare)..." />
+              <input type="text" id="customTagInput" class="studio-input" placeholder="Add custom tag (e.g. Mumbai cafes, skincare)..." />
               <button type="button" id="addCustomTagBtn" class="ghost-btn">Add</button>
             </div>
             <div class="selected-tags-bar" id="selectedTagsBar"></div>
@@ -142,14 +189,10 @@
 
           <!-- QUICK POST CONTEXT TOGGLES -->
           <div class="field-block">
-            <label class="block-label">5. Quick Video Details</label>
+            <label class="block-label">6. Quick Video Details &amp; Draft Caption</label>
             <label class="toggle-row">
               <span>No text on screen (visual-only video)</span>
               <input type="checkbox" id="textlessToggle" />
-            </label>
-            <label class="toggle-row">
-              <span>Someone is speaking or doing voiceover</span>
-              <input type="checkbox" id="dialogueToggle" checked />
             </label>
             <label class="toggle-row">
               <span>Clean export (no TikTok or CapCut logo)</span>
@@ -159,19 +202,7 @@
               <span>Includes a reason to DM/share with a friend</span>
               <input type="checkbox" id="dmTriggerToggle" />
             </label>
-          </div>
-
-          <!-- OPTIONAL DRAFT CAPTION & TRIAL INSIGHTS SCREENSHOT -->
-          <div class="field-block">
-            <label class="block-label">6. Draft Caption &amp; Trial Insights (Optional)</label>
-            <textarea id="captionInput" class="studio-textarea" rows="2" placeholder="Paste your current draft caption if you already wrote one (emojis supported ✨)..."></textarea>
-            <div class="trial-inline-row">
-              <label for="trialScreenshotInput" class="ghost-btn small">
-                <span id="trialScreenshotLabel">+ Attach Trial Reel Screenshot</span>
-                <input type="file" id="trialScreenshotInput" accept="image/*" hidden />
-              </label>
-              <input type="number" id="trialSkipInput" class="studio-input mini-num" placeholder="3s Skip %" min="0" max="100" />
-            </div>
+            <textarea id="captionInput" class="studio-textarea" rows="2" placeholder="Optional: Paste your current draft caption to test how it looks in the phone preview..."></textarea>
           </div>
         </div>
       </div>
@@ -273,14 +304,14 @@
          STEP 3: CLEAN SCORE REVEAL + SUPER-DETAILED PDF DOWNLOAD
          ====================================================== -->
     <section id="viewStep3" class="wizard-card score-only-card" hidden>
-      <span class="mono-tag">PRE-FLIGHT COMPLETE</span>
+      <span class="mono-tag">STEP 3 OF 4 &bull; PRE-FLIGHT SCORE</span>
       <div class="big-score-display">
         <strong id="finalScoreValue">84</strong><span>/ 100</span>
       </div>
-      <span class="status-pill" id="finalScoreBadge">Strong Setup</span>
+      <span class="status-pill" id="finalScoreBadge">Strong Technical Setup</span>
 
       <p class="score-subcopy">
-        Your full breakdown, custom caption options, and ready-to-send video editor brief are compiled inside your PDF report.
+        Your full video analysis, personalized caption options, and ready-to-send editor brief are inside your PDF report.
       </p>
 
       <div class="score-actions">
@@ -288,26 +319,109 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span>Download Detailed Audit Report (.PDF)</span>
         </button>
-        <button type="button" id="backToPreviewBtn" class="ghost-btn">&larr; Back to Preview</button>
-        <button type="button" id="startNewTestBtn" class="link-btn">Test Another Post</button>
+
+        <button type="button" id="goToStep4TrialBtn" class="ghost-btn">
+          Already ran a Trial Reel? Go to Step 4: Trial Insights &rarr;
+        </button>
+
+        <div class="mini-nav-links">
+          <button type="button" id="backToPreviewBtn" class="link-btn">&larr; Back to Preview</button>
+          <span>&bull;</span>
+          <button type="button" id="startNewTestBtn" class="link-btn">Test Another Post</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================
+         STEP 4 (FINAL STEP / DIRECT TRIAL FLOW): TRIAL POST INSIGHTS
+         ====================================================== -->
+    <section id="viewStep4" class="wizard-card trial-final-card" hidden>
+      <div class="card-header">
+        <div class="header-row-top">
+          <span class="mono-tag" id="step4BadgeTag">STEP 4 OF 4 &bull; FINAL STEP</span>
+          <button type="button" id="backFromTrialBtn" class="link-btn">&larr; Back</button>
+        </div>
+        <h1>Trial Reel Insights &amp; Post-Test Diagnosis</h1>
+        <p>Upload your Instagram Trial Reel Insights screenshot (and the Reel file if you came directly here) to get a custom fix report.</p>
+      </div>
+
+      <div class="setup-grid">
+        <div class="setup-col">
+          <!-- Shown if user entered directly from Pre-Step 1 without uploading video yet -->
+          <div class="field-block" id="directTrialMediaBlock">
+            <label class="block-label">1. Upload Your Trial Reel Video <span class="req">*Required</span></label>
+            <label for="trialDirectVideoInput" class="upload-box" id="trialVideoDropZone">
+              <input type="file" id="trialDirectVideoInput" accept="video/*,image/*" hidden />
+              <div class="upload-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+              </div>
+              <div class="upload-copy">
+                <strong id="trialVideoTitleText">Tap to attach your Reel video</strong>
+                <span id="trialVideoSubText">So we can match your Trial skip data against the video's real opening frames.</span>
+              </div>
+            </label>
+          </div>
+
+          <div class="field-block">
+            <label class="block-label">2. Upload Trial Reel Insights Screenshot <span class="req">*Required</span></label>
+            <label for="trialScreenshotInput" class="upload-box" id="trialScreenDropZone">
+              <input type="file" id="trialScreenshotInput" accept="image/*" hidden />
+              <div class="upload-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="8" y1="16" x2="8" y2="11"/><line x1="12" y1="16" x2="12" y2="8"/><line x1="16" y1="16" x2="16" y2="13"/></svg>
+              </div>
+              <div class="upload-copy">
+                <strong id="trialScreenshotLabel">Tap to attach Instagram Insights screenshot</strong>
+                <span>Embeds directly into your Trial Diagnosis PDF.</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="setup-col">
+          <div class="field-block">
+            <label class="block-label">3. Enter Key Trial Numbers (from your screenshot)</label>
+            <div class="two-num-grid">
+              <div>
+                <span class="sub-label">3-Second Skip Rate (%)</span>
+                <input type="number" id="trialSkipInput" class="studio-input" placeholder="e.g. 64" min="0" max="100" />
+              </div>
+              <div>
+                <span class="sub-label">Avg. Watch Time (sec)</span>
+                <input type="number" id="trialWatchSecInput" class="studio-input" placeholder="e.g. 4.2" step="0.1" min="0" />
+              </div>
+            </div>
+          </div>
+
+          <div class="field-block">
+            <label class="block-label">4. What is this video about? (if not entered earlier)</label>
+            <textarea id="trialStoryInput" class="studio-textarea" rows="3" placeholder="Briefly describe what happens in the Reel so your new hook & caption rewrites fit the actual video..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <p class="error-text center-text" id="trialStepError" hidden></p>
+
+      <div class="wizard-footer">
+        <button type="button" id="downloadTrialDiagnosisPdfBtn" class="primary-btn large-btn">
+          Generate &amp; Download Trial Diagnosis PDF (.PDF)
+        </button>
       </div>
     </section>
   </main>
 
-  <!-- SIGN-IN & 3-STEP REGISTRATION MODAL (TRIGGERED AT END OF STEP 1) -->
+  <!-- SIGN-IN & 3-STEP REGISTRATION MODAL -->
   <div class="modal-backdrop" id="gateModal" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="gateModalTitle">
       <div class="modal-head">
         <div>
           <span class="mono-tag" id="gateStepTag">SIGN IN</span>
-          <h3 id="gateModalTitle">Sign In to Preview &amp; Unlock Your Report</h3>
+          <h3 id="gateModalTitle">Sign In to Continue</h3>
         </div>
         <button type="button" id="closeGateBtn" class="icon-btn" aria-label="Close">&times;</button>
       </div>
 
-      <!-- DEFAULT: LOCAL DEVICE SIGN-IN -->
       <form id="loginView" class="gate-form">
-        <p class="helper-text">Enter your email and local device password to continue to your live preview.</p>
+        <p class="helper-text">Enter your email and local device password to continue.</p>
         <div class="field-stack">
           <label class="field-label">Email Address</label>
           <input type="email" id="loginEmailInput" class="studio-input" required placeholder="you@example.com" />
@@ -317,13 +431,11 @@
           <input type="password" id="loginPasswordInput" class="studio-input" required placeholder="Enter your password" />
         </div>
         <p class="error-text" id="loginErrorText" hidden></p>
-        <button type="submit" class="primary-btn full-width">Sign In &amp; Open Preview &rarr;</button>
+        <button type="submit" class="primary-btn full-width">Sign In &amp; Continue &rarr;</button>
         <button type="button" id="switchToRegisterBtn" class="link-btn center-link">New here? Create your profile (3 quick steps)</button>
       </form>
 
-      <!-- HIDDEN UNTIL "NEW HERE?" IS CLICKED -->
       <form id="registerForm" class="gate-form" hidden>
-        <!-- STEP 1 -->
         <div id="regStep1" class="reg-step">
           <div class="field-stack">
             <label class="field-label">1. What are you using ScrollTest for?</label>
@@ -353,7 +465,6 @@
           <button type="button" id="switchToLoginBtn" class="link-btn center-link">&larr; Back to Sign In</button>
         </div>
 
-        <!-- STEP 2 -->
         <div id="regStep2" class="reg-step" hidden>
           <div class="field-stack">
             <label class="field-label">Full Name</label>
@@ -380,19 +491,18 @@
           </div>
         </div>
 
-        <!-- STEP 3 -->
         <div id="regStep3" class="reg-step" hidden>
           <div class="ready-banner">
             <strong>Profile Saved! &#9989;</strong>
             <p>Your account is stored on this device. Next time you visit, simply enter your email and password.</p>
           </div>
-          <button type="button" id="finishRegToPreviewBtn" class="primary-btn full-width">Open Live Video Preview &rarr;</button>
+          <button type="button" id="finishRegToPreviewBtn" class="primary-btn full-width">Continue &rarr;</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- HIDDEN CANVASES FOR FRAME ANALYSIS & MULTI-PAGE HIGH-DPI PDF RENDERING -->
+  <!-- HIDDEN CANVASES FOR MULTI-FRAME ANALYSIS & HIGH-DPI PDF RENDERING -->
   <canvas id="analysisCanvas" width="270" height="480" hidden></canvas>
   <canvas id="pdfPage1Canvas" width="1240" height="1754" hidden></canvas>
   <canvas id="pdfPage2Canvas" width="1240" height="1754" hidden></canvas>
