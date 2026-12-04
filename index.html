@@ -247,7 +247,7 @@
           <span class="status-pill warn">Score Inside PDF</span>
         </div>
         <p class="disclaimer-box">
-          <strong>Honest Heads-Up:</strong> Instagram can be unpredictable—a post that scores lower here can still blow up if the timing or joke lands, and a high-scoring post can still miss. Your PDF reveals your score, simple fixes, and a ready-to-send note for your editor.
+          <strong>Honest Reality Check:</strong> Instagram can be unpredictable—a post that scores lower here can still blow up if the timing or joke lands, and a high-scoring post can still miss. Your PDF reveals your score, simple fixes, and a ready-to-send note for your editor.
         </p>
       </div>
 
@@ -265,7 +265,7 @@
         </div>
       </div>
 
-      <!-- NEW: IS THIS A MEME / TREND SECTION -->
+      <!-- IS THIS A MEME / TREND SECTION -->
       <div class="control-group trend-card">
         <label class="toggle-row transparent-toggle">
           <span><strong>Is this a meme / trend?</strong></span>
@@ -372,30 +372,30 @@
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="gateModalTitle">
       <div class="modal-head">
         <div>
-          <span class="mono-tag" id="gateStepTag">STEP 1 OF 3</span>
+          <span class="mono-tag" id="gateStepTag">SIGN IN</span>
           <h3 id="gateModalTitle">Unlock Your ScrollTest PDF Report</h3>
         </div>
         <button type="button" id="closeGateBtn" class="icon-btn" aria-label="Close">&times;</button>
       </div>
 
-      <!-- RETURNING USER LOCAL SIGN-IN VIEW -->
-      <form id="loginView" class="gate-form" hidden>
-        <p class="helper-text">Welcome back! Sign in with the email and password saved on this device to download your PDF.</p>
+      <!-- DEFAULT VIEW: LOCAL DEVICE SIGN-IN -->
+      <form id="loginView" class="gate-form">
+        <p class="helper-text">Sign in with your email and local device password to download your PDF report.</p>
         <div class="field-stack">
           <label class="field-label">Email Address</label>
           <input type="email" id="loginEmailInput" class="studio-input" required placeholder="you@example.com" />
         </div>
         <div class="field-stack">
           <label class="field-label">Local Device Password</label>
-          <input type="password" id="loginPasswordInput" class="studio-input" required placeholder="Enter your saved password" />
+          <input type="password" id="loginPasswordInput" class="studio-input" required placeholder="Enter your password" />
         </div>
         <p class="error-text" id="loginErrorText" hidden></p>
         <button type="submit" class="primary-btn full-width">Sign In &amp; Download PDF</button>
-        <button type="button" id="switchToRegisterBtn" class="link-btn center-link">New here or need to register? Complete 3-step setup</button>
+        <button type="button" id="switchToRegisterBtn" class="link-btn center-link">New here? Create your profile (3 quick steps)</button>
       </form>
 
-      <!-- 3-STEP REGISTRATION FORM (FORMSPREE: https://formspree.io/f/xgaywlyb) -->
-      <form id="registerForm" class="gate-form">
+      <!-- 3-STEP REGISTRATION FORM (HIDDEN UNTIL "NEW HERE" IS CLICKED) -->
+      <form id="registerForm" class="gate-form" hidden>
         <!-- STEP 1: PURPOSE & REFERRAL SOURCE -->
         <div id="regStep1" class="reg-step">
           <div class="field-stack">
@@ -423,10 +423,10 @@
 
           <p class="error-text" id="step1Error" hidden>Please pick one option for both questions to continue.</p>
           <button type="button" id="toStep2Btn" class="primary-btn full-width">Continue to Step 2 &rarr;</button>
-          <button type="button" id="switchToLoginBtn" class="link-btn center-link" hidden>Already registered on this device? Sign in</button>
+          <button type="button" id="switchToLoginBtn" class="link-btn center-link">&larr; Back to Sign In</button>
         </div>
 
-        <!-- STEP 2: CONTACT, ORGANISATION & LOCAL PASSWORD -->
+        <!-- STEP 2: CONTACT, CREATOR OR AGENCY & LOCAL PASSWORD -->
         <div id="regStep2" class="reg-step" hidden>
           <div class="field-stack">
             <label class="field-label">Full Name</label>
@@ -437,8 +437,8 @@
             <input type="email" id="regEmailInput" class="studio-input" required placeholder="you@example.com" />
           </div>
           <div class="field-stack">
-            <label class="field-label">Organisation (can also mention 'freelancer')</label>
-            <input type="text" id="regOrgInput" class="studio-input" required placeholder="e.g. Agency name, brand, or freelancer" />
+            <label class="field-label">Creator or Agency</label>
+            <input type="text" id="regOrgInput" class="studio-input" required placeholder="e.g. Creator or Agency name" />
           </div>
           <div class="field-stack">
             <label class="field-label">Create a Password (saved only on your device)</label>
