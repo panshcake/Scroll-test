@@ -2,12 +2,13 @@
   const THEME_KEY = 'scrolltest_theme_v4';
   const USER_AUTH_KEY = 'scrolltest_local_user_v1';
   const FORMSPREE_URL = 'https://formspree.io/f/xgaywlyb';
-  const AI_WORKER_URL = 'https://scrolltest-scanner.mishransh300.workers.dev';
+  const AI_SCANNER_WORKER_URL = 'https://scrolltest-scanner.mishransh300.workers.dev';
+  const MAX_AI_UPLOAD_BYTES = 24 * 1024 * 1024; // 24 MB safe ceiling for Base64 Worker payload
 
   const FORMAT_LABELS = {
     'talking-head': 'Talking / Tips',
     'meme-trend': 'Meme / Trend',
-    'cinematic': 'Aesthetic / No-Text',
+    'cinematic': 'Aesthetic / Cinematic',
     'comedy': 'Comedy / Skit',
     'transformation': 'Before & After',
     'product': 'Product / Local Spot',
@@ -29,18 +30,23 @@
     hasUploadedFile: false,
     mediaType: 'none',
     fileName: '',
-    lastUploadedFile: null,
     slides: [],
     currentSlide: 0,
     resolution: '',
     duration: 0,
 
-    // AI Multimodal Scan State (Cloudflare Worker + Gemini)
-    aiScanStatus: 'idle', // 'idle' | 'scanning' | 'done' | 'error'
-    aiAuditResult: null,
-    aiErrorMessage: '',
+    // AI Multimodal Audit Result
+    aiAudit: null,
+    aiScanInProgress: false,
+    usedProxyCompression: false,
 
-    // Full-timeline multi-point video + UI zone + audio analysis
+    // Editable Video Story & Captions (Revealed ONLY after Login + Upload)
+    videoStory: '',
+    captionDrafts: [],
+    selectedCaptionIndex: 0,
+    finalCaption: '',
+
+    // Local full-timeline pixel + UI zone + audio telemetry
     videoInsights: {
       hookDelta: null,
       midRetentionDelta: null,
@@ -67,12 +73,9 @@
     trialWatchSec: null,
     format: 'talking-head',
     ratio: '9:16',
-    videoStory: '',
-    tags: [],
     textless: false,
     cleanExport: true,
     dmTrigger: false,
-    trendNotes: '',
     trendLink: '',
     overlayMode: 'safe',
     muted: true,
@@ -109,109 +112,153 @@
   });
 
   // ==========================================================
-  // AI VIDEO & AUDIO SCANNER (CLOUDFLARE WORKER RELAY)
+  // POST-LOGIN + POST-UPLOAD AI STORY & CAPTION STUDIO SYNC
   // ==========================================================
-  function fileToBase64(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const result = String(reader.result || '');
-        const base64 = result.includes(',') ? result.split(',')[1] : result;
-        resolve(base64);
-      };
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
+  function generateFallbackStoryAndCaptions() {
+    const ins = state.videoInsights;
+    const fmtName = FORMAT_LABELS[state.format] || 'Reel';
+    const durStr = state.duration ? `${state.duration.toFixed(1)}s` : `${state.slides.length || 1}-slide`;
+
+    const autoStory = `${durStr} ${fmtName} video (${state.ratio}) filmed in ${ins.lightingLabel.toLowerCase()} with ${ins.audioEnergyLabel.toLowerCase()}.`;
+
+    const draftsByFormat = {
+      'comedy': [
+        `Nobody prepared me for how accurate this actually is 💀\n\nSend this to the friend who does this every single time.\n\n#relatable #comedyreels #everydaylife #funnyvideos`,
+        `Wait till the end because it somehow gets worse 😭\n\nTell me I'm not the only one.\n\n#skit #relatablehumor #reelsindia #lifeunfiltered`,
+        `POV: You promised yourself you wouldn't overthink it today.\n\nTag someone who needs to see this 👇\n\n#relatablecontent #humor #dailyvibes`
+      ],
+      'cinematic': [
+        `Some moments don't need a voiceover—just the right frame and quiet pacing.\n\nSave this for your next edit inspiration ✨\n\n#cinematicreels #visualstorytelling #aestheticedit #moodytones`,
+        `Shot & cut with intention. Notice how the pacing breathes in the second half.\n\nWatch with sound on 🎧\n\n#filmmaking #visualdiary #colorgrading #reelsaesthetic`,
+        `Little details you only catch when you slow down for ten seconds.\n\n#cinematography #storytelling #creativeedit`
+      ],
+      'talking-head': [
+        `Most people miss this one detail—and it changes everything.\n\nSave this so you don't forget it on your next project 📌\n\n#creatortips #contentstrategy #growthmindset #learnontiktok`,
+        `Here is the honest breakdown nobody talks about in 30 seconds.\n\nDrop a 💬 if you want part 2.\n\n#digitalmarketing #brandbuilding #actionabletips`,
+        `Stop overcomplicating the setup. Fix the first 3 seconds and watch what happens.\n\n#contentcreator #socialmediatips #marketingstrategy`
+      ]
+    };
+
+    const chosenDrafts = draftsByFormat[state.format] || [
+      `Captured this in ${state.ratio}—watch how the moment unfolds from start to finish.\n\nSave or share with someone who'd appreciate this ✨\n\n#reels #contentcreator #behindthescenes #storytelling`,
+      `The pacing in the second half makes the whole edit click. Watch till the loop 👀\n\n#creativeprocess #instareels #dailycreator`,
+      `Built for the feed—let me know your take in the comments 👇\n\n#explorepage #digitalstorytelling #reelsdaily`
+    ];
+
+    return { story: autoStory, drafts: chosenDrafts };
   }
 
-  async function runAiMediaAudit(file) {
-    if (!file) return;
-    const scanBar = $('liveScanPill');
-    const scanText = $('liveScanText');
+  function syncPostLoginAiStudio() {
+    const studioBox = $('aiReviewStudioBox');
+    if (!studioBox) return;
 
-    // Keep browser Base64 conversion smooth on mobile devices
-    if (file.size > 25 * 1024 * 1024) {
-      state.aiScanStatus = 'error';
-      state.aiErrorMessage = 'File over 25 MB — using local timeline & pixel telemetry.';
-      if (scanBar && scanText) {
-        scanBar.hidden = false;
-        scanText.textContent = '✓ Local Timeline Scanned (compress under 25 MB for deep AI audio/video review)';
+    // Strictly reveal ONLY after BOTH (1) Logged in AND (2) Uploaded media
+    const canReveal = Boolean(state.sessionUnlocked && state.hasUploadedFile);
+    studioBox.hidden = !canReveal;
+    if (!canReveal) return;
+
+    const badge = $('aiStudioStatusBadge');
+    const storyInput = $('aiDetectedStoryInput');
+    const captionBox = $('editableCaptionBox');
+    const pillsWrap = $('captionDraftPills');
+    const livePhoneCap = $('livePreviewCaptionText');
+
+    if (state.aiScanInProgress) {
+      badge.textContent = '🤖 AI WATCHING FRAMES & LISTENING TO AUDIO...';
+      if (!storyInput.value.trim()) {
+        storyInput.placeholder = 'AI is watching your video and drafting your video summary & Instagram captions...';
       }
       return;
     }
 
-    state.aiScanStatus = 'scanning';
-    state.aiAuditResult = null;
-    state.aiErrorMessage = '';
+    const ai = state.aiAudit;
+    const fallback = generateFallbackStoryAndCaptions();
 
-    if (scanBar && scanText) {
-      scanBar.hidden = false;
-      scanText.textContent = '🤖 AI watching video frames & listening to audio track...';
+    if (ai && ai.detectedStory) {
+      badge.textContent = '✨ AI DETECTED SUMMARY & CAPTIONS (EDITABLE)';
+      if (!state.videoStory) state.videoStory = ai.detectedStory;
+    } else {
+      badge.textContent = state.aiAudit
+        ? '🤖 AI SCAN COMPLETE • REVIEW & EDIT CAPTIONS'
+        : '⚡ TIMELINE SUMMARY & CAPTION DRAFTS (EDITABLE)';
+      if (!state.videoStory) state.videoStory = fallback.story;
     }
 
-    try {
-      const base64Media = await fileToBase64(file);
-      const trendContextParts = [
-        FORMAT_LABELS[state.format] || state.format,
-        state.trendNotes ? `Notes: ${state.trendNotes}` : '',
-        state.trendLink ? `Reference: ${state.trendLink}` : '',
-        state.videoStory ? `Story/Context: ${state.videoStory}` : '',
-        state.textless ? 'Creator marked as aesthetic/no-text cut' : '',
-        state.dmTrigger ? 'Built as a DM-shareable punchline' : ''
-      ].filter(Boolean).join(' | ');
+    if (!state.captionDrafts.length) {
+      state.captionDrafts = (ai && Array.isArray(ai.suggestedCaptions) && ai.suggestedCaptions.length > 0)
+        ? ai.suggestedCaptions
+        : fallback.drafts;
+    }
 
-      const response = await fetch(AI_WORKER_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          base64Media,
-          mimeType: file.type || (state.mediaType === 'video' ? 'video/mp4' : 'image/jpeg'),
-          formatType: `${FORMAT_LABELS[state.format] || state.format} (${state.ratio})`,
-          trendContext: trendContextParts
-        })
+    if (document.activeElement !== storyInput) {
+      storyInput.value = state.videoStory;
+    }
+    if ($('trialStoryInput') && document.activeElement !== $('trialStoryInput')) {
+      $('trialStoryInput').value = state.videoStory;
+    }
+
+    // Render clickable draft selector pills
+    pillsWrap.innerHTML = '';
+    state.captionDrafts.forEach((draftText, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'draft-pill' + (idx === state.selectedCaptionIndex ? ' active' : '');
+      btn.textContent = `Draft ${idx + 1}`;
+      btn.addEventListener('click', () => {
+        state.selectedCaptionIndex = idx;
+        state.finalCaption = draftText;
+        captionBox.value = draftText;
+        if (livePhoneCap) {
+          livePhoneCap.textContent = draftText.split('\n')[0].slice(0, 95) + (draftText.length > 95 ? '...' : '');
+        }
+        syncPostLoginAiStudio();
       });
+      pillsWrap.appendChild(btn);
+    });
 
-      const data = await response.json();
-      if (!response.ok || data.error) {
-        throw new Error(data.error || 'AI scan failed');
-      }
+    if (!state.finalCaption && state.captionDrafts[0]) {
+      state.finalCaption = state.captionDrafts[0];
+    }
 
-      state.aiAuditResult = data;
-      state.aiScanStatus = 'done';
+    if (document.activeElement !== captionBox) {
+      captionBox.value = state.finalCaption;
+    }
 
-      if (scanBar && scanText) {
-        scanBar.hidden = false;
-        scanText.textContent = `✓ AI Video & Audio Scan Complete • Score: ${data.overallScore}/100`;
-      }
-
-      // If user is already on Step 3, refresh score immediately
-      if (!$('viewStep3').hidden) {
-        refreshStep3ScoreDisplay();
-      }
-    } catch (err) {
-      state.aiScanStatus = 'error';
-      state.aiErrorMessage = err.message || 'AI relay unavailable';
-      if (scanBar && scanText) {
-        scanBar.hidden = false;
-        scanText.textContent = `✓ Local Timeline Scanned (AI fallback active)`;
-      }
+    if (livePhoneCap && state.finalCaption) {
+      const firstLine = state.finalCaption.split('\n')[0];
+      livePhoneCap.textContent = firstLine.slice(0, 95) + (firstLine.length > 95 ? '...' : '');
     }
   }
 
-  function refreshStep3ScoreDisplay() {
-    const report = buildDetailedAudit(false);
-    $('finalScoreValue').textContent = report.score;
-    const badge = $('finalScoreBadge');
-    if (state.aiScanStatus === 'scanning') {
-      badge.textContent = 'AI Still Scanning Audio/Video...';
-      badge.className = 'status-pill warn';
-    } else if (report.score >= 80) {
-      badge.textContent = state.aiAuditResult ? 'AI + Timeline Verified Strong' : 'Strong Full-Video Retention';
-      badge.className = 'status-pill';
-    } else {
-      badge.textContent = 'High-Impact Tweaks Found';
-      badge.className = 'status-pill warn';
-    }
+  if ($('aiDetectedStoryInput')) {
+    $('aiDetectedStoryInput').addEventListener('input', (e) => {
+      state.videoStory = e.target.value;
+      if ($('trialStoryInput')) $('trialStoryInput').value = state.videoStory;
+    });
+  }
+
+  if ($('editableCaptionBox')) {
+    $('editableCaptionBox').addEventListener('input', (e) => {
+      state.finalCaption = e.target.value;
+      state.captionDrafts[state.selectedCaptionIndex] = e.target.value;
+      const livePhoneCap = $('livePreviewCaptionText');
+      if (livePhoneCap) {
+        const firstLine = state.finalCaption.split('\n')[0] || 'Keep faces & subtitles above this shaded zone.';
+        livePhoneCap.textContent = firstLine.slice(0, 95) + (firstLine.length > 95 ? '...' : '');
+      }
+    });
+  }
+
+  if ($('copyCaptionBtn')) {
+    $('copyCaptionBtn').addEventListener('click', async () => {
+      const text = $('editableCaptionBox').value.trim();
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        $('copyCaptionBtn').textContent = '✓ Copied!';
+        setTimeout(() => { $('copyCaptionBtn').textContent = 'Copy Caption'; }, 1600);
+      } catch (_) {}
+    });
   }
 
   // ==========================================================
@@ -239,12 +286,24 @@
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
-    if (viewId === 'viewStep2' && state.mediaType === 'video') {
-      videoEl.play().catch(() => {});
+    if (viewId === 'viewStep2') {
+      if (state.mediaType === 'video') {
+        videoEl.play().catch(() => {});
+      }
+      syncPostLoginAiStudio();
     }
 
     if (viewId === 'viewStep3') {
-      refreshStep3ScoreDisplay();
+      const report = buildDetailedAudit(false);
+      $('finalScoreValue').textContent = report.score;
+      const badge = $('finalScoreBadge');
+      if (report.score >= 80) {
+        badge.textContent = report.poweredByAi ? 'AI Video & Audio Verified' : 'Strong Full-Video Retention';
+        badge.className = 'status-pill';
+      } else {
+        badge.textContent = report.poweredByAi ? 'AI Actionable Tweaks Found' : 'High-Impact Tweaks Found';
+        badge.className = 'status-pill warn';
+      }
     }
 
     if (viewId === 'viewStep4') {
@@ -306,14 +365,8 @@
     });
   });
 
-  if ($('trendNotesInput')) {
-    $('trendNotesInput').addEventListener('input', (e) => { state.trendNotes = e.target.value; });
-  }
   if ($('trendLinkInput')) {
     $('trendLinkInput').addEventListener('input', (e) => { state.trendLink = e.target.value; });
-  }
-  if ($('videoStoryInput')) {
-    $('videoStoryInput').addEventListener('input', (e) => { state.videoStory = e.target.value; });
   }
 
   function setRatio(ratio) {
@@ -336,72 +389,272 @@
     pill.addEventListener('click', () => setRatio(pill.dataset.ratio));
   });
 
-  function renderSelectedTags() {
-    if ($('tagCounterText')) {
-      $('tagCounterText').textContent = `${state.tags.length} selected`;
-    }
-    document.querySelectorAll('#builtinTagCloud .tag-chip').forEach((chip) => {
-      chip.classList.toggle('active', state.tags.includes(chip.dataset.tag));
-    });
-
-    const bar = $('selectedTagsBar');
-    if (!bar) return;
-    bar.innerHTML = state.tags.map((t) => `
-      <span class="active-tag-pill">
-        #${t.replace(/\s+/g, '')}
-        <button type="button" data-remove-tag="${t}" aria-label="Remove tag">&times;</button>
-      </span>
-    `).join('');
-
-    bar.querySelectorAll('button[data-remove-tag]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.tags = state.tags.filter((x) => x !== btn.dataset.removeTag);
-        renderSelectedTags();
-      });
-    });
-  }
-
-  document.querySelectorAll('#builtinTagCloud .tag-chip').forEach((chip) => {
-    chip.addEventListener('click', () => {
-      const tag = chip.dataset.tag;
-      if (state.tags.includes(tag)) {
-        state.tags = state.tags.filter((t) => t !== tag);
-      } else if (state.tags.length < 5) {
-        state.tags.push(tag);
-      }
-      renderSelectedTags();
-    });
-  });
-
-  function addCustomTag() {
-    if (!$('customTagInput')) return;
-    const raw = $('customTagInput').value.trim().replace(/^#/, '');
-    if (!raw) return;
-    if (!state.tags.includes(raw) && state.tags.length < 5) {
-      state.tags.push(raw);
-      renderSelectedTags();
-    }
-    $('customTagInput').value = '';
-  }
-
-  if ($('addCustomTagBtn')) {
-    $('addCustomTagBtn').addEventListener('click', addCustomTag);
-  }
-  if ($('customTagInput')) {
-    $('customTagInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        addCustomTag();
-      }
-    });
-  }
-
   $('textlessToggle').addEventListener('change', (e) => { state.textless = e.target.checked; });
   $('cleanExportToggle').addEventListener('change', (e) => { state.cleanExport = e.target.checked; });
   $('dmTriggerToggle').addEventListener('change', (e) => { state.dmTrigger = e.target.checked; });
 
   // ==========================================================
-  // FULL-TIMELINE VIDEO RETENTION, PAYOFF, UI COLLISION & AUDIO ENGINE
+  // OPTION 1: CLIENT-SIDE 480P PROXY COMPRESSOR FOR 25+ MB VIDEOS
+  // ==========================================================
+  function compressVideoTo480pProxy(file, onProgress) {
+    return new Promise((resolve, reject) => {
+      if (typeof MediaRecorder === 'undefined') {
+        return reject(new Error('MediaRecorder unsupported'));
+      }
+
+      const tempVideo = document.createElement('video');
+      tempVideo.preload = 'auto';
+      tempVideo.playsInline = true;
+      tempVideo.muted = false;
+      tempVideo.volume = 0.001; // Keeps audio track active in captureStream without blasting speakers
+      const objectUrl = URL.createObjectURL(file);
+      tempVideo.src = objectUrl;
+
+      tempVideo.onloadedmetadata = () => {
+        const origW = tempVideo.videoWidth || 480;
+        const origH = tempVideo.videoHeight || 854;
+        const dur = Math.min(tempVideo.duration || 30, 60); // Cap proxy at 60s max for fast upload
+
+        // Scale shortest edge to 480p while preserving exact aspect ratio
+        const scale = Math.min(1, 480 / Math.min(origW, origH));
+        const targetW = Math.max(2, Math.round((origW * scale) / 2) * 2);
+        const targetH = Math.max(2, Math.round((origH * scale) / 2) * 2);
+
+        const proxyCanvas = document.createElement('canvas');
+        proxyCanvas.width = targetW;
+        proxyCanvas.height = targetH;
+        const pCtx = proxyCanvas.getContext('2d');
+
+        const canvasStream = proxyCanvas.captureStream(24);
+        const combinedStream = new MediaStream();
+        canvasStream.getVideoTracks().forEach((t) => combinedStream.addTrack(t));
+
+        // Preserve original audio track so Gemini still hears speech & music
+        try {
+          const vidStream = tempVideo.captureStream ? tempVideo.captureStream() : (tempVideo.mozCaptureStream ? tempVideo.mozCaptureStream() : null);
+          if (vidStream) {
+            vidStream.getAudioTracks().forEach((t) => combinedStream.addTrack(t));
+          }
+        } catch (_) {}
+
+        const mimeCandidates = [
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm',
+          'video/mp4'
+        ];
+        const chosenMime = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+
+        // ~650 kbps keeps a 30s 480p clip around ~2.5 MB (well under 25 MB)
+        const recorderOptions = chosenMime
+          ? { mimeType: chosenMime, videoBitsPerSecond: 650000, audioBitsPerSecond: 64000 }
+          : { videoBitsPerSecond: 650000 };
+
+        let recorder;
+        try {
+          recorder = new MediaRecorder(combinedStream, recorderOptions);
+        } catch (err) {
+          URL.revokeObjectURL(objectUrl);
+          return reject(err);
+        }
+
+        const chunks = [];
+        let stopped = false;
+
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) chunks.push(e.data);
+        };
+
+        recorder.onstop = () => {
+          URL.revokeObjectURL(objectUrl);
+          const blobType = chosenMime ? chosenMime.split(';')[0] : 'video/webm';
+          const blob = new Blob(chunks, { type: blobType });
+          resolve(new File([blob], 'proxy_480p.webm', { type: blobType }));
+        };
+
+        const renderLoop = () => {
+          if (stopped) return;
+          if (tempVideo.ended || tempVideo.currentTime >= dur) {
+            stopped = true;
+            if (recorder.state !== 'inactive') recorder.stop();
+            return;
+          }
+          pCtx.drawImage(tempVideo, 0, 0, targetW, targetH);
+          if (onProgress && dur > 0) {
+            const pct = Math.min(99, Math.round((tempVideo.currentTime / dur) * 100));
+            onProgress(pct);
+          }
+          requestAnimationFrame(renderLoop);
+        };
+
+        tempVideo.onplay = () => {
+          recorder.start(250);
+          renderLoop();
+        };
+
+        tempVideo.onerror = () => {
+          stopped = true;
+          URL.revokeObjectURL(objectUrl);
+          reject(new Error('Proxy video playback failed'));
+        };
+
+        tempVideo.play().catch((err) => {
+          URL.revokeObjectURL(objectUrl);
+          reject(err);
+        });
+      };
+    });
+  }
+
+  // ==========================================================
+  // CLOUDFLARE WORKER AI MULTIMODAL VIDEO & AUDIO SCANNER
+  // ==========================================================
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = String(reader.result || '');
+        const commaIdx = result.indexOf(',');
+        resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+      };
+      reader.onerror = () => reject(new Error('Failed to encode media file'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function runAiMediaAudit(file) {
+    const scanBar = $('liveScanPill');
+    const scanText = $('liveScanText');
+    state.aiAudit = null;
+    state.usedProxyCompression = false;
+
+    if (!file) return;
+
+    state.aiScanInProgress = true;
+    syncPostLoginAiStudio();
+
+    let uploadPayloadFile = file;
+
+    // Automatically compress 25+ MB videos into a lightweight 480p proxy for the AI Worker
+    if (file.type.startsWith('video/') && file.size > MAX_AI_UPLOAD_BYTES) {
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      if (scanBar && scanText) {
+        scanBar.hidden = false;
+        scanText.textContent = `⚙️ Compressing ${sizeMb} MB 4K/HD video into 480p AI proxy (0%)...`;
+      }
+      try {
+        uploadPayloadFile = await compressVideoTo480pProxy(file, (pct) => {
+          if (scanText) {
+            scanText.textContent = `⚙️ Compressing ${sizeMb} MB video into 480p AI proxy (${pct}%)...`;
+          }
+        });
+        state.usedProxyCompression = true;
+      } catch (_) {
+        state.aiScanInProgress = false;
+        syncPostLoginAiStudio();
+        if (scanText) {
+          scanText.textContent = `✓ Full Local Timeline Scanned (${sizeMb} MB file — browser proxy unsupported)`;
+        }
+        return;
+      }
+    }
+
+    if (uploadPayloadFile.size > MAX_AI_UPLOAD_BYTES) {
+      state.aiScanInProgress = false;
+      syncPostLoginAiStudio();
+      if (scanText) {
+        scanText.textContent = `✓ Full Local Timeline Scanned (proxy exceeded 24 MB ceiling)`;
+      }
+      return;
+    }
+
+    if (scanBar && scanText) {
+      scanBar.hidden = false;
+      scanText.textContent = state.usedProxyCompression
+        ? '🤖 AI watching 480p proxy frames & listening to audio track...'
+        : '🤖 AI watching video frames & listening to audio track...';
+    }
+
+    try {
+      const base64Data = await fileToBase64(uploadPayloadFile);
+      const mimeType = uploadPayloadFile.type || (state.mediaType === 'video' ? 'video/mp4' : 'image/jpeg');
+
+      const response = await fetch(AI_SCANNER_WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mimeType,
+          data: base64Data,
+          fileName: file.name,
+          format: state.format,
+          ratio: state.ratio,
+          duration: state.duration || 0,
+          textless: state.textless,
+          cleanExport: state.cleanExport,
+          dmTrigger: state.dmTrigger,
+          trendLink: state.trendLink || ''
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Worker HTTP ${response.status}`);
+      }
+
+      const payload = await response.json();
+      const parsed = payload && payload.audit ? payload.audit : payload;
+
+      if (!parsed || typeof parsed !== 'object') {
+        throw new Error('Malformed AI audit JSON');
+      }
+
+      const extractedCaptions = Array.isArray(parsed.suggestedCaptions)
+        ? parsed.suggestedCaptions.filter((c) => typeof c === 'string' && c.trim())
+        : [];
+
+      state.aiAudit = {
+        overallScore: typeof parsed.overallScore === 'number' ? Math.max(15, Math.min(100, Math.round(parsed.overallScore))) : null,
+        detectedStory: typeof parsed.detectedStory === 'string' && parsed.detectedStory.trim() ? parsed.detectedStory.trim() : null,
+        suggestedCaptions: extractedCaptions,
+        hookVerdict: parsed.hookVerdict || null,
+        audioAudit: parsed.audioAudit || null,
+        visualFraming: parsed.visualFraming || null,
+        timestampedFixes: Array.isArray(parsed.timestampedFixes) ? parsed.timestampedFixes : [],
+        editorBrief: Array.isArray(parsed.editorBrief)
+          ? parsed.editorBrief
+          : typeof parsed.editorBrief === 'string' && parsed.editorBrief.trim()
+            ? [parsed.editorBrief.trim()]
+            : []
+      };
+
+      // Populate detected story & captions so they unlock right after login + upload
+      if (state.aiAudit.detectedStory) {
+        state.videoStory = state.aiAudit.detectedStory;
+      }
+      if (extractedCaptions.length > 0) {
+        state.captionDrafts = extractedCaptions;
+        state.selectedCaptionIndex = 0;
+        state.finalCaption = extractedCaptions[0];
+      }
+
+      if (scanText) {
+        const scoreSuffix = state.aiAudit.overallScore !== null ? ` • AI Score: ${state.aiAudit.overallScore}/100` : '';
+        const proxyTag = state.usedProxyCompression ? ' (via 480p Proxy)' : '';
+        scanText.textContent = `✓ AI Video & Audio Scan Complete${proxyTag}${scoreSuffix}`;
+      }
+    } catch (_) {
+      state.aiAudit = null;
+      if (scanText) {
+        const durText = state.duration ? ` ${state.duration.toFixed(1)}s` : '';
+        scanText.textContent = `✓ Full${durText} Local Timeline Scanned (AI worker offline — fallback active)`;
+      }
+    } finally {
+      state.aiScanInProgress = false;
+      syncPostLoginAiStudio();
+    }
+  }
+
+  // ==========================================================
+  // LOCAL FULL-TIMELINE VIDEO RETENTION, UI COLLISION & AUDIO ENGINE
   // ==========================================================
   function detectClosestRatio(w, h) {
     const r = w / h;
@@ -558,7 +811,7 @@
 
     if (scanBar && scanText) {
       scanBar.hidden = false;
-      scanText.textContent = `Scanning full ${dur.toFixed(1)}s timeline (hook, mid-retention curve, climax & loop)...`;
+      scanText.textContent = `Mapping ${dur.toFixed(1)}s retention curve & preparing AI scan...`;
     }
 
     await inspectFullAudioTrack(file);
@@ -653,14 +906,8 @@
           : `Pacing slows down around ${state.videoInsights.dropOffTimestamp}s`;
 
       videoEl.currentTime = 0;
-      if (scanText) {
-        scanText.textContent = `✓ Timeline Scanned (${dur.toFixed(1)}s) • Starting AI visual & audio review...`;
-      }
-    } catch (_) {
-      if (scanBar) scanBar.hidden = true;
-    }
+    } catch (_) {}
 
-    // Now run the live AI multimodal video + audio scan via Cloudflare Worker
     await runAiMediaAudit(file);
   }
 
@@ -669,9 +916,11 @@
     const first = files[0];
     state.hasUploadedFile = true;
     state.fileName = first.name;
-    state.lastUploadedFile = first;
-    state.aiAuditResult = null;
-    state.aiScanStatus = 'idle';
+    state.aiAudit = null;
+    state.videoStory = '';
+    state.captionDrafts = [];
+    state.finalCaption = '';
+    state.selectedCaptionIndex = 0;
 
     $('dropZone').classList.add('has-file');
     $('step1ValidationError').hidden = true;
@@ -685,6 +934,7 @@
       imageEl.hidden = true;
       videoEl.hidden = false;
 
+      // Keep untouched HD/4K original file for the interactive Step 2 phone preview
       const url = URL.createObjectURL(first);
       videoEl.src = url;
       videoEl.muted = state.muted;
@@ -692,16 +942,18 @@
       videoEl.onloadedmetadata = () => {
         const w = videoEl.videoWidth;
         const h = videoEl.videoHeight;
+        const sizeMb = (first.size / (1024 * 1024)).toFixed(1);
         state.resolution = `${w} × ${h} px`;
         state.duration = videoEl.duration || 0;
         $('uploadTitleText').textContent = `✓ Video Ready: ${first.name}`;
-        $('uploadSubText').textContent = `${w}×${h} • ${state.duration.toFixed(1)} seconds`;
+        $('uploadSubText').textContent = `${w}×${h} • ${state.duration.toFixed(1)}s • ${sizeMb} MB`;
         if ($('trialVideoTitleText')) {
           $('trialVideoTitleText').textContent = `✓ Video Ready: ${first.name}`;
           $('trialVideoSubText').textContent = `${w}×${h} • ${state.duration.toFixed(1)}s`;
           $('trialVideoDropZone').classList.add('has-file');
         }
         setRatio(detectClosestRatio(w, h));
+        syncPostLoginAiStudio();
         deepAnalyzeVideo(first);
       };
     } else if (first.type.startsWith('image/')) {
@@ -709,6 +961,8 @@
       state.mediaType = 'carousel';
       state.slides = imgs.map((f) => ({ url: URL.createObjectURL(f), name: f.name }));
       state.currentSlide = 0;
+      state.duration = 0;
+      state.videoInsights.timelineCurve = [];
       videoEl.pause();
       videoEl.hidden = true;
       imageEl.hidden = false;
@@ -728,6 +982,7 @@
         $('swipeTestBtn').hidden = true;
       }
       showSlide(0);
+      syncPostLoginAiStudio();
       runAiMediaAudit(imgs[0]);
     }
   }
@@ -756,12 +1011,13 @@
         state.videoInsights.onScreenTextDetected = meta.onScreenTextDetected;
         state.videoInsights.uiCollisionRisk = meta.uiCollisionRisk;
         state.videoInsights.pacingLabel = state.slides.length > 1 ? `${state.slides.length}-slide swipeable sequence` : 'Single static frame';
+        syncPostLoginAiStudio();
       }
     };
   }
 
   // ==========================================================
-  // STEP 1 -> SIGN-IN GATE -> STEP 2 PREVIEW
+  // STEP 1 -> SIGN-IN GATE -> STEP 2 PREVIEW & AI CAPTIONS
   // ==========================================================
   const gateModal = $('gateModal');
   const loginView = $('loginView');
@@ -779,7 +1035,7 @@
       showView('viewStep2');
     } else {
       state.pendingPostLoginStep = 'viewStep2';
-      openGateModal('Sign In to Open Your Live Preview');
+      openGateModal('Sign In to Unlock Preview & AI Captions');
     }
   });
 
@@ -882,6 +1138,7 @@
     state.sessionUnlocked = true;
     $('userBadgeTag').textContent = `Hi, ${name.split(' ')[0]}`;
     $('userBadgeTag').hidden = false;
+    syncPostLoginAiStudio();
     showRegisterStep(3);
   });
 
@@ -907,11 +1164,13 @@
     $('userBadgeTag').textContent = `Hi, ${saved.name.split(' ')[0]}`;
     $('userBadgeTag').hidden = false;
     gateModal.hidden = true;
+    syncPostLoginAiStudio();
     showView(state.pendingPostLoginStep || 'viewStep2');
   });
 
   $('finishRegToPreviewBtn').addEventListener('click', () => {
     gateModal.hidden = true;
+    syncPostLoginAiStudio();
     showView(state.pendingPostLoginStep || 'viewStep2');
   });
 
@@ -1053,106 +1312,173 @@
   }
 
   // ==========================================================
-  // FULL-TIMELINE + AI MULTIMODAL RETENTION AUDIT ENGINE
+  // FULL-TIMELINE BEHAVIORAL & AI MULTIMODAL AUDIT ENGINE
   // ==========================================================
-  function buildDetailedAudit(includeTrialMode = false) {
-    const ins = state.videoInsights;
-    const ai = state.aiAuditResult;
-
-    // If AI Video & Audio Audit completed, blend its findings with deterministic pixel/telemetry checks
-    if (ai && typeof ai.overallScore === 'number') {
-      let score = ai.overallScore;
-      if (!state.cleanExport) score -= 18;
-      if (includeTrialMode && state.trialSkipRate !== null && state.trialSkipRate > 65) {
-        score -= 12;
-      }
-      score = Math.max(25, Math.min(100, Math.round(score)));
-
-      const firstFix = Array.isArray(ai.timestampedFixes) && ai.timestampedFixes[0]
-        ? ai.timestampedFixes[0]
-        : null;
-
-      const checks = [
-        {
-          icon: '🎬',
-          title: '1. AI First-3-Second Hook Verdict (Visual + Spoken)',
-          status: 'AI FRAME + AUDIO SCAN',
-          why: ai.hookVerdict || 'AI analyzed the opening 3 seconds for visual movement and spoken hook clarity.',
-          action: firstFix
-            ? `At ${firstFix.timestamp}: ${firstFix.fix}`
-            : 'Keep your opening 1.5 seconds tight with immediate movement or spoken stakes.'
-        },
-        {
-          icon: '🎧',
-          title: '2. AI Audio, Speech & Music Balance Audit',
-          status: ins.audioDetected ? 'AUDIO TRACK SCANNED' : 'CHECK AUDIO LEVELS',
-          why: ai.audioAudit || ins.audioEnergyLabel,
-          action: 'Ensure spoken vocals sit clearly above background music with zero dead air at the start.'
-        },
-        {
-          icon: '📱',
-          title: `3. Visual Framing, Pacing & Safe Zones (${state.ratio})`,
-          status: ins.uiCollisionRisk ? 'CHECK BOTTOM/RIGHT UI' : 'SAFE ZONES VERIFIED',
-          why: ai.visualFraming || 'Checked framing, text legibility, and Instagram button safe zones.',
-          action: ins.uiCollisionRisk
-            ? 'Shift lower-third subtitles up by ~15% so Instagram’s bottom overlay does not cover them.'
-            : 'Keep key titles centered for clean 3:4 profile grid cropping.'
-        },
-        {
-          icon: '📈',
-          title: `4. Timeline Pacing Curve (${ins.hookDelta ?? 50}/100 Hook • Climax @ ${ins.payoffTimestamp ?? 'End'}s)`,
-          status: `LOOP MATCH: ${ins.loopMatchScore ?? 75}%`,
-          why: `Pixel telemetry tracked your full ${state.duration ? state.duration.toFixed(1) + 's ' : ''}timeline—slowest pacing dip is around ${ins.dropOffTimestamp ?? 'mid'}s.`,
-          action: 'Trim any trailing fade-out so the final frame snaps straight back into frame 1.'
-        },
-        {
-          icon: includeTrialMode && state.trialSkipRate !== null ? '📊' : '🚀',
-          title: !state.cleanExport
-            ? '5. Watermark Suppression Risk (-18 pts)'
-            : includeTrialMode && state.trialSkipRate !== null
-              ? `5. Trial Reel Cold-Audience Skip Rate (${state.trialSkipRate}%)`
-              : '5. Shareability & Non-Follower Reach Signal',
-          status: !state.cleanExport
-            ? 'RE-EXPORT CLEAN'
-            : includeTrialMode && state.trialSkipRate !== null
-              ? (state.trialSkipRate > 65 ? 'RE-CUT OPENING 2S' : 'READY FOR MAIN GRID')
-              : (state.dmTrigger ? 'DM-SHARE READY' : 'OPTIMIZE SHAREABILITY'),
-          why: !state.cleanExport
-            ? 'Visible TikTok/CapCut watermarks trigger Instagram’s non-originality reach filter.'
-            : includeTrialMode && state.trialSkipRate !== null
-              ? `${state.trialSkipRate}% of non-followers swiped before 0:03.`
-              : 'Instagram weights "Sends per Reach" (DM shares) higher than likes for non-follower reach.',
-          action: !state.cleanExport
-            ? 'Export a clean master copy without any third-party app logo.'
-            : includeTrialMode && state.trialSkipRate !== null && state.trialSkipRate > 65
-              ? `Lead with your peak visual moment from ${ins.payoffTimestamp || 'later'}s in the first 1.5 seconds.`
-              : 'Make sure the payoff lands clearly so viewers forward it to a friend.'
-        }
-      ];
-
-      const editorNotes = [];
-      if (Array.isArray(ai.timestampedFixes)) {
-        ai.timestampedFixes.forEach((f) => {
-          if (f && f.timestamp && f.fix) {
-            editorNotes.push(`[${f.timestamp}] ${f.issue ? f.issue + ' — ' : ''}${f.fix}`);
-          }
-        });
-      }
-      if (ai.editorBrief) {
-        editorNotes.push(`AI Editor Summary: ${ai.editorBrief}`);
-      }
-      if (!editorNotes.length) {
-        editorNotes.push('AI visual and audio scan looks strong. Keep the final cut tight so frame 1 replays smoothly.');
-      }
-
-      return { score, checks, editorNotes };
+  function normalizeAiField(field, fallbackWhy, fallbackAction, fallbackStatus) {
+    if (!field) {
+      return { status: fallbackStatus, why: fallbackWhy, action: fallbackAction };
     }
+    if (typeof field === 'string') {
+      return { status: fallbackStatus, why: field, action: fallbackAction };
+    }
+    return {
+      status: (field.status || field.verdict || fallbackStatus).toString().toUpperCase().slice(0, 22),
+      why: field.why || field.summary || field.observation || field.details || fallbackWhy,
+      action: field.action || field.fix || field.recommendation || fallbackAction
+    };
+  }
 
-    // Fallback deterministic browser telemetry audit (if AI scan hasn't finished or file > 25MB)
+  function buildDetailedAudit(includeTrialMode = false) {
     let score = 100;
     const checks = [];
     const editorNotes = [];
+    const ins = state.videoInsights;
+    const ai = state.aiAudit;
+    const poweredByAi = Boolean(ai && (ai.hookVerdict || ai.audioAudit || ai.visualFraming));
 
+    if (poweredByAi) {
+      score = ai.overallScore !== null ? ai.overallScore : 82;
+
+      const hookInfo = normalizeAiField(
+        ai.hookVerdict,
+        'AI analyzed the opening 0.0s–3.0s visual pattern interrupt and subject clarity.',
+        'Keep the opening cut tight so movement or focal contrast hits within 0.5 seconds.',
+        'AI HOOK SCAN'
+      );
+      checks.push({
+        icon: '🤖',
+        title: '1. Opening 0.0s–3.0s Visual Hook Verdict',
+        status: hookInfo.status,
+        why: hookInfo.why,
+        action: hookInfo.action
+      });
+
+      const audioInfo = normalizeAiField(
+        ai.audioAudit,
+        'AI listened to vocal clarity, music pacing, and silent-scroll readability.',
+        'Ensure vocal transients stay crisp and add a 4–6 word muted-viewer hook title if needed.',
+        'AI AUDIO SCAN'
+      );
+      checks.push({
+        icon: '🎧',
+        title: '2. Full-Track Audio, Voice & Muted-Scroll Audit',
+        status: audioInfo.status,
+        why: audioInfo.why,
+        action: audioInfo.action
+      });
+
+      const framingInfo = normalizeAiField(
+        ai.visualFraming,
+        'AI checked composition, lighting, text placement, and Instagram UI overlay zones.',
+        'Keep burned-in text and faces inside the center safe zone above the bottom 28% bar.',
+        'AI FRAMING SCAN'
+      );
+      checks.push({
+        icon: '📱',
+        title: `3. Visual Framing & UI Safe-Zone Check (${state.ratio})`,
+        status: framingInfo.status,
+        why: framingInfo.why,
+        action: framingInfo.action
+      });
+
+      if (ai.timestampedFixes && ai.timestampedFixes.length > 0) {
+        const primaryFix = ai.timestampedFixes[0];
+        const fixTitle = typeof primaryFix === 'string'
+          ? primaryFix
+          : `${primaryFix.timestamp ? `@ ${primaryFix.timestamp}: ` : ''}${primaryFix.issue || primaryFix.fix || 'Pacing & Retention Adjustment'}`;
+        const fixWhy = typeof primaryFix === 'object' && primaryFix.why
+          ? primaryFix.why
+          : 'AI detected a pacing or attention dip at this point in the timeline.';
+        const fixAction = typeof primaryFix === 'object' && (primaryFix.fix || primaryFix.action)
+          ? (primaryFix.fix || primaryFix.action)
+          : 'Tighten the cut or add a visual pattern interrupt at this timestamp.';
+
+        checks.push({
+          icon: '⏱️',
+          title: `4. Timestamped Retention Fix (${fixTitle.slice(0, 48)})`,
+          status: typeof primaryFix === 'object' && primaryFix.timestamp ? `FIX @ ${primaryFix.timestamp}` : 'TIMELINE FIX',
+          why: fixWhy,
+          action: fixAction
+        });
+      } else {
+        checks.push({
+          icon: '📈',
+          title: `4. Full-Timeline Pacing & Climax (${ins.payoffTimestamp ? '@ ' + ins.payoffTimestamp + 's' : 'Steady'})`,
+          status: 'HOLDS RETENTION',
+          why: 'Visual pacing holds steady across the edit without major dead-air plateaus.',
+          action: 'Keep cuts tight into the final frame so replays loop seamlessly.'
+        });
+      }
+
+      if (!state.cleanExport) {
+        score -= 15;
+        checks.push({
+          icon: '⚠️',
+          title: '5. Watermark Suppression Risk (-15 pts)',
+          status: 'RE-EXPORT CLEAN',
+          why: 'Visible third-party logos trigger Instagram’s non-originality reach filter.',
+          action: 'Export a clean master file without any watermark or app end card.'
+        });
+      } else if (includeTrialMode && state.trialSkipRate !== null) {
+        if (state.trialSkipRate > 65) {
+          score -= 12;
+          checks.push({
+            icon: '📊',
+            title: `5. Trial Reel Cold-Audience Skip Rate is High (${state.trialSkipRate}%) (-12 pts)`,
+            status: 'RE-CUT OPENING 2S',
+            why: `${state.trialSkipRate}% of non-followers swiped before 0:03—cold viewers need faster visual stakes.`,
+            action: 'Lead with your strongest visual payoff moment in the first 1.5 seconds and re-test.'
+          });
+        } else {
+          checks.push({
+            icon: '🚀',
+            title: `5. Trial Reel Cold Hold Passed (${state.trialSkipRate}% 3s Skip Rate)`,
+            status: 'READY FOR MAIN GRID',
+            why: `Holding cold non-followers at a ${state.trialSkipRate}% skip rate proves the opening hook works outside your warm audience.`,
+            action: 'Publish to your main profile grid and pin an engaging prompt in the comments.'
+          });
+        }
+      } else {
+        checks.push({
+          icon: state.dmTrigger ? '🚀' : '💬',
+          title: state.dmTrigger ? '5. High DM-Share ("Sends per Reach") Potential' : '5. Non-Follower Reach & Loop Readiness',
+          status: state.dmTrigger ? 'SHAREABLE' : 'READY TO TEST',
+          why: 'Instagram weights "Sends per Reach" (DM shares) and full watch loops highest when pushing Reels to non-followers.',
+          action: 'Trim any trailing fade-out so the final frame snaps straight back into frame 1.'
+        });
+      }
+
+      if (ai.editorBrief && ai.editorBrief.length > 0) {
+        ai.editorBrief.forEach((item) => {
+          if (typeof item === 'string' && item.trim()) editorNotes.push(item.trim());
+          else if (item && typeof item === 'object') {
+            const ts = item.timestamp ? `[${item.timestamp}] ` : '';
+            editorNotes.push(`${ts}${item.instruction || item.fix || item.note || JSON.stringify(item)}`);
+          }
+        });
+      }
+      if (ai.timestampedFixes && ai.timestampedFixes.length > 0) {
+        ai.timestampedFixes.forEach((f) => {
+          if (typeof f === 'string' && !editorNotes.includes(f)) {
+            editorNotes.push(f);
+          } else if (f && typeof f === 'object') {
+            const line = `${f.timestamp ? `@ ${f.timestamp}: ` : ''}${f.issue ? f.issue + ' — ' : ''}${f.fix || f.action || ''}`.trim();
+            if (line && !editorNotes.includes(line)) editorNotes.push(line);
+          }
+        });
+      }
+      if (includeTrialMode && state.trialSkipRate !== null && state.trialSkipRate > 65) {
+        editorNotes.push(`Trial Reel 3s skip rate hit ${state.trialSkipRate}%—re-cut the opening 1.5 seconds using your strongest mid-video visual moment.`);
+      }
+      if (!editorNotes.length) {
+        editorNotes.push('AI video & audio scan found no major pacing blockers. Keep the final cut tight so frame 1 loops cleanly.');
+      }
+
+      score = Math.max(25, Math.min(100, score));
+      return { score, checks, editorNotes, poweredByAi: true };
+    }
+
+    // Fallback Local Telemetry Engine
     if (state.mediaType === 'video' && ins.hookDelta !== null) {
       if (ins.hookDelta < 18 && state.format !== 'cinematic') {
         score -= 14;
@@ -1303,11 +1629,11 @@
     }
 
     score = Math.max(25, Math.min(100, score));
-    return { score, checks, editorNotes };
+    return { score, checks, editorNotes, poweredByAi: false };
   }
 
   function drawWrappedCanvasText(c, text, x, y, maxWidth, lineHeight, maxLines = 10) {
-    const words = text.split(' ');
+    const words = String(text || '').split(' ');
     let line = '';
     let linesDrawn = 0;
 
@@ -1316,6 +1642,8 @@
       if (c.measureText(testLine).width > maxWidth && n > 0) {
         c.fillText(line.trim(), x, y);
         line = words[n] + ' ';
+        y += lineHeight;
+        linesDrawn
         y += lineHeight;
         linesDrawn++;
         if (linesDrawn >= maxLines) return y;
@@ -1387,7 +1715,7 @@
   }
 
   // ==========================================================
-  // SUPER-DETAILED 2-PAGE PDF GENERATOR (VISUAL AUDIT + EDITOR BRIEF)
+  // SUPER-DETAILED 2-PAGE PDF GENERATOR (AI AUDIT + EDITOR BRIEF)
   // ==========================================================
   async function generateSuperDetailedPdf(isTrialReport = false) {
     if (!window.jspdf || !window.jspdf.jsPDF) {
@@ -1398,6 +1726,7 @@
     const report = buildDetailedAudit(isTrialReport);
     const user = getSavedUser();
     const ins = state.videoInsights;
+    const ai = state.aiAudit;
 
     // ================= PAGE 1 =================
     const p1 = $('pdfPage1Canvas');
@@ -1412,15 +1741,19 @@
     c1.fillRect(0, 0, W, 165);
 
     c1.fillStyle = '#ffffff';
-    c1.font = '800 38px "Plus Jakarta Sans", Inter, sans-serif';
+    c1.font = '800 37px "Plus Jakarta Sans", Inter, sans-serif';
     c1.fillText(
-      isTrialReport ? 'ScrollTest — Trial Reel Diagnosis Report 📊' : 'ScrollTest — AI + Timeline Retention Audit ✨',
+      isTrialReport
+        ? 'ScrollTest — AI Trial Reel Diagnosis Report 📊'
+        : report.poweredByAi
+          ? 'ScrollTest — AI Video & Audio Retention Audit 🤖'
+          : 'ScrollTest — Full-Timeline Retention Audit ✨',
       64,
       70
     );
 
     c1.fillStyle = '#c4c4d0';
-    c1.font = '500 18.5px Inter, sans-serif';
+    c1.font = '500 18px Inter, sans-serif';
     c1.fillText(
       `Format: ${FORMAT_LABELS[state.format] || state.format}  •  Size: ${state.ratio} (${state.resolution || 'Auto'})  •  Duration: ${state.duration ? state.duration.toFixed(1) + 's' : 'Carousel'}`,
       64,
@@ -1429,8 +1762,11 @@
 
     if (user) {
       c1.fillStyle = '#9090a0';
-      c1.font = '500 16.5px Inter, sans-serif';
-      c1.fillText(`Prepared for ${user.name} (${user.creatorOrAgency})  •  ${new Date().toLocaleDateString()}`, 64, 142);
+      c1.font = '500 16px Inter, sans-serif';
+      const engineTag = report.poweredByAi
+        ? `Gemini Multimodal AI${state.usedProxyCompression ? ' (480p Proxy)' : ''}`
+        : 'Full-Timeline Telemetry';
+      c1.fillText(`Prepared for ${user.name} (${user.creatorOrAgency})  •  ${engineTag}  •  ${new Date().toLocaleDateString()}`, 64, 142);
     }
 
     // Score Hero Card
@@ -1451,8 +1787,14 @@
     c1.fillText('/ 100', 218, 282);
 
     c1.fillStyle = report.score >= 80 ? '#15803d' : '#b45309';
-    c1.font = '700 18px Inter, "Apple Color Emoji", sans-serif';
-    c1.fillText(report.score >= 80 ? '✅ Strong Retention Setup' : '💡 High-Impact Tweaks Found', 92, 328);
+    c1.font = '700 17.5px Inter, "Apple Color Emoji", sans-serif';
+    c1.fillText(
+      report.score >= 80
+        ? (report.poweredByAi ? '✅ AI Video & Audio Verified' : '✅ Strong Retention Setup')
+        : '💡 High-Impact Tweaks Found',
+      92,
+      328
+    );
 
     const hasThumb = Boolean(state.capturedFrameDataUrl);
     const middleMaxWidth = hasThumb ? 560 : 710;
@@ -1529,7 +1871,11 @@
     let y = 396 + telemetryH + 34;
     c1.fillStyle = '#111114';
     c1.font = '800 23px "Plus Jakarta Sans", Inter, sans-serif';
-    c1.fillText(state.aiAuditResult ? 'AI Video, Audio & Framing Diagnosis' : 'Behavioral Retention & Framing Diagnosis', 64, y);
+    c1.fillText(
+      report.poweredByAi ? 'AI Multimodal Retention, Audio & Framing Diagnosis' : 'Behavioral Retention & Framing Diagnosis',
+      64,
+      y
+    );
     y += 16;
 
     report.checks.forEach((item) => {
@@ -1542,20 +1888,20 @@
       c1.stroke();
 
       c1.fillStyle = '#111114';
-      c1.font = '700 18.5px Inter, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+      c1.font = '700 18px Inter, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
       c1.fillText(`${item.icon}  ${item.title}`, 88, y + 34);
 
       c1.fillStyle = '#585866';
-      c1.font = '700 13px "JetBrains Mono", monospace';
+      c1.font = '700 12.5px "JetBrains Mono", monospace';
       c1.fillText(item.status, W - 265, y + 33);
 
       c1.fillStyle = '#4a4a58';
-      c1.font = '400 16px Inter, "Apple Color Emoji", sans-serif';
-      const nextY = drawWrappedCanvasText(c1, `Why it matters: ${item.why}`, 88, y + 64, W - 176, 22, 2);
+      c1.font = '400 15.5px Inter, "Apple Color Emoji", sans-serif';
+      const nextY = drawWrappedCanvasText(c1, `Finding: ${item.why}`, 88, y + 64, W - 176, 22, 2);
 
       c1.fillStyle = '#111114';
-      c1.font = '600 16px Inter, "Apple Color Emoji", sans-serif';
-      drawWrappedCanvasText(c1, `What to do better: ${item.action}`, 88, nextY + 6, W - 176, 22, 2);
+      c1.font = '600 15.5px Inter, "Apple Color Emoji", sans-serif';
+      drawWrappedCanvasText(c1, `Actionable Fix: ${item.action}`, 88, nextY + 6, W - 176, 22, 2);
 
       y += 198;
     });
@@ -1571,65 +1917,100 @@
     c2.fillRect(0, 0, W, 110);
     c2.fillStyle = '#ffffff';
     c2.font = '800 32px "Plus Jakarta Sans", Inter, sans-serif';
-    c2.fillText('ScrollTest — Editor Action Brief & Visual Breakdown 🎬', 64, 68);
+    c2.fillText('ScrollTest — Editor Action Brief & Final Caption 🎬', 64, 68);
 
-    let y2 = 160;
+    let y2 = 152;
 
     // 1. Precision Note for Video Editor
     c2.fillStyle = '#fff8f6';
     c2.strokeStyle = '#f3c6c4';
     c2.lineWidth = 2;
     c2.beginPath();
-    c2.roundRect(64, y2, W - 128, 340, 16);
+    c2.roundRect(64, y2, W - 128, 330, 16);
     c2.fill();
     c2.stroke();
 
     c2.fillStyle = '#b91c1c';
-    c2.font = '800 23px "Plus Jakarta Sans", Inter, "Apple Color Emoji", sans-serif';
-    c2.fillText('1. Precision Note for Your Video Editor (Timestamped Fixes)', 90, y2 + 44);
+    c2.font = '800 22px "Plus Jakarta Sans", Inter, "Apple Color Emoji", sans-serif';
+    c2.fillText(
+      report.poweredByAi
+        ? '1. AI Editor Action Brief (Timestamped Video & Audio Fixes)'
+        : '1. Precision Note for Your Video Editor (Timestamped Fixes)',
+      90,
+      y2 + 42
+    );
 
     c2.fillStyle = '#27272e';
-    c2.font = '400 18px Inter, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
-    let edY = y2 + 86;
-    report.editorNotes.slice(0, 4).forEach((note) => {
-      edY = drawWrappedCanvasText(c2, `• ${note}`, 90, edY, W - 180, 26, 2) + 10;
+    c2.font = '400 17.5px Inter, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+    let edY = y2 + 82;
+    report.editorNotes.slice(0, 5).forEach((note) => {
+      edY = drawWrappedCanvasText(c2, `• ${note}`, 90, edY, W - 180, 25, 2) + 8;
     });
 
-    y2 += 374;
+    y2 += 356;
 
-    // 2. Technical Environment & Safe-Zone Summary
+    // 2. Reviewed Video Summary & Finalized Instagram Caption
+    c2.fillStyle = '#f0fdf4';
+    c2.strokeStyle = '#bbf7d0';
+    c2.lineWidth = 2;
+    c2.beginPath();
+    c2.roundRect(64, y2, W - 128, 310, 16);
+    c2.fill();
+    c2.stroke();
+
+    c2.fillStyle = '#15803d';
+    c2.font = '800 22px "Plus Jakarta Sans", Inter, "Apple Color Emoji", sans-serif';
+    c2.fillText('2. Reviewed Video Context & Finalized Instagram Caption', 90, y2 + 42);
+
+    c2.fillStyle = '#1e293b';
+    c2.font = '600 16px Inter, sans-serif';
+    const storyLine = state.videoStory || 'Auto-analyzed video sequence';
+    const afterStoryY = drawWrappedCanvasText(c2, `Video Summary: ${storyLine}`, 90, y2 + 78, W - 180, 23, 2);
+
+    c2.fillStyle = '#111114';
+    c2.font = '400 16.5px Inter, "Apple Color Emoji", sans-serif';
+    const captionToPrint = (state.finalCaption || 'No caption finalized yet.').replace(/\n+/g, '  |  ');
+    drawWrappedCanvasText(c2, `Ready-to-Post Caption: ${captionToPrint}`, 90, afterStoryY + 12, W - 180, 24, 5);
+
+    y2 += 336;
+
+    // 3. Technical Environment & Safe-Zone Summary
     c2.fillStyle = '#f5f5f8';
     c2.strokeStyle = '#dcdce4';
     c2.lineWidth = 1.5;
     c2.beginPath();
-    c2.roundRect(64, y2, W - 128, 220, 16);
+    c2.roundRect(64, y2, W - 128, 210, 16);
     c2.fill();
     c2.stroke();
 
     c2.fillStyle = '#111114';
-    c2.font = '800 22px "Plus Jakarta Sans", Inter, "Apple Color Emoji", sans-serif';
-    c2.fillText('2. Technical Exposure, Audio & UI Safe-Zone Summary', 90, y2 + 42);
+    c2.font = '800 21px "Plus Jakarta Sans", Inter, "Apple Color Emoji", sans-serif';
+    c2.fillText('3. Technical Exposure, Audio & UI Safe-Zone Summary', 90, y2 + 40);
+
+    const audioSummaryLine = ai && ai.audioAudit
+      ? (typeof ai.audioAudit === 'string' ? ai.audioAudit : (ai.audioAudit.summary || ai.audioAudit.why || ins.audioEnergyLabel))
+      : ins.audioEnergyLabel;
 
     c2.fillStyle = '#334155';
-    c2.font = '400 17.5px Inter, sans-serif';
-    c2.fillText(`• Exposure & Color Grade: ${ins.lightingLabel} • ${ins.warmthLabel}`, 90, y2 + 82);
-    c2.fillText(`• Audio Track Scan: ${ins.audioEnergyLabel}`, 90, y2 + 116);
-    c2.fillText(`• UI Overlay Zones: ${ins.uiCollisionRisk ? 'High-contrast edges detected in bottom 28% / right 16%' : 'Clear of bottom overlay bar & right engagement buttons'}`, 90, y2 + 150);
-    c2.fillText(`• End-to-Start Loop Continuity: ${ins.loopMatchScore ?? 'N/A'}% visual match`, 90, y2 + 184);
+    c2.font = '400 16.5px Inter, sans-serif';
+    c2.fillText(`• Exposure & Color Grade: ${ins.lightingLabel} • ${ins.warmthLabel}`, 90, y2 + 78);
+    drawWrappedCanvasText(c2, `• Audio Track Scan: ${audioSummaryLine}`, 90, y2 + 110, W - 180, 23, 1);
+    c2.fillText(`• UI Overlay Zones: ${ins.uiCollisionRisk ? 'High-contrast edges detected in bottom 28% / right 16%' : 'Clear of bottom overlay bar & right engagement buttons'}`, 90, y2 + 142);
+    c2.fillText(`• End-to-Start Loop Continuity: ${ins.loopMatchScore ?? 'N/A'}% visual match`, 90, y2 + 174);
 
-    y2 += 260;
+    y2 += 236;
 
-    // 3. Trial Reel Insights Screenshot (if attached)
+    // 4. Trial Reel Insights Screenshot (if attached)
     if (state.trialScreenshotDataUrl) {
       c2.fillStyle = '#111114';
-      c2.font = '800 21px "Plus Jakarta Sans", Inter, sans-serif';
+      c2.font = '800 20px "Plus Jakarta Sans", Inter, sans-serif';
       const metricsMeta = [
         state.trialSkipRate !== null ? `3s Skip Rate: ${state.trialSkipRate}%` : '',
         state.trialWatchSec !== null ? `Avg Watch: ${state.trialWatchSec}s` : ''
       ].filter(Boolean).join(' • ');
 
       c2.fillText(
-        `3. Attached Trial Reel Insights Screenshot${metricsMeta ? ` (${metricsMeta})` : ''}`,
+        `4. Attached Trial Reel Insights Screenshot${metricsMeta ? ` (${metricsMeta})` : ''}`,
         64,
         y2 + 16
       );
@@ -1637,11 +2018,11 @@
       await new Promise((resolve) => {
         const scImg = new Image();
         scImg.onload = () => {
-          const maxH = 440;
+          const maxH = 320;
           const ratio = scImg.width / scImg.height;
-          const drawH = Math.min(maxH, 440);
+          const drawH = Math.min(maxH, 320);
           const drawW = Math.min(W - 128, drawH * ratio);
-          c2.drawImage(scImg, 64, y2 + 36, drawW, drawH);
+          c2.drawImage(scImg, 64, y2 + 32, drawW, drawH);
           resolve();
         };
         scImg.onerror = resolve;
@@ -1655,7 +2036,7 @@
     pdf.addPage();
     pdf.addImage(p2.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
 
-    const fileSuffix = isTrialReport ? 'Trial-Diagnosis' : 'PreFlight-Audit';
+    const fileSuffix = isTrialReport ? 'Trial-Diagnosis' : 'AI-PreFlight-Audit';
     pdf.save(`ScrollTest-${fileSuffix}-Report.pdf`);
   }
 
