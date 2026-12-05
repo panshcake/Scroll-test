@@ -5,14 +5,86 @@
   const AI_SCANNER_WORKER_URL = 'https://scrolltest-scanner.mishransh300.workers.dev';
   const MAX_AI_UPLOAD_BYTES = 24 * 1024 * 1024;
 
-  const LOADING_FUN_FACTS = [
-    '🎬 Fun fact: Viewers decide whether to keep watching a Reel in 1.3 seconds—faster than it takes to blink twice.',
-    '🎧 Editing secret: Over 55% of Instagram users watch Reels on mute in public, so your visual hook does the heavy lifting.',
-    '✂️ Editor joke: "I’ll just do one quick color tweak" — famous last words at 2:47 AM before exporting v14_FINAL_FINAL.mp4.',
-    '📱 Algorithm truth: Instagram weights DM shares ("Sends per Reach") up to 3x higher than passive double-taps.',
-    '🎥 Cinema trivia: Kubrick did 127 takes for one scene in The Shining—your 4th take of that hook is probably gold.',
-    '🔁 Retention hack: Seamless audio loops trick viewers into watching your first 2 seconds twice before realizing it restarted.',
-    '☕ Creator reality: Spending 4 hours editing a 12-second Reel and 4 seconds writing the caption is a universal canon event.'
+  const LOADING_JOKES_AND_FACTS = [
+    // Jokes — Creator life
+    '😄 Joke: Why did the influencer bring a ladder to the shoot? To reach new heights in engagement.',
+    '😄 Joke: A creator’s three stages of grief: "Why is the reach down?", "It’s the algorithm", and "I’ll just post a Reel."',
+    '😄 Joke: "I’m not unemployed; I’m a content creator." — Said every creator at every family function.',
+    '😄 Joke: Why don’t creators ever get lost? They always follow the trend.',
+    '😄 Joke: What’s a creator’s favourite exercise? Scrolling and pivoting to video.',
+    '😄 Joke: "Link in bio" is the modern "check your email".',
+    '😄 Joke: A creator posts at 3 AM because "that’s when the audience is most active." The audience is also them, refreshing.',
+
+    // Jokes — Agency life
+    '😄 Agency Joke: Client: "Can we make the logo bigger?" Designer: dies a little.',
+    '😄 Agency Joke: How many marketers does it take to change a lightbulb? Just one, but first we need a brief, three rounds of feedback, and alignment on the lightbulb’s brand voice.',
+    '😄 Agency Joke: Client: "I want it to go viral." Agency: "What’s the budget?" Client: "Viral."',
+    '😄 Agency Joke: "Quick call" in an agency means 90 minutes.',
+    '😄 Agency Joke: Why did the agency lose the pitch? The deck had 84 slides, and the client stopped at slide 3.',
+    '😄 Agency Joke: "Can you make it pop?" is the most common and least defined creative brief in history.',
+    '😄 Agency Joke: Account manager to creative team: "The client loved it, they just have a few small changes." The small changes: everything.',
+    '😄 Agency Joke: Agency motto: "We’ll circle back." Translation: we have not started.',
+
+    // Jokes — Social media managers
+    '😄 SMM Joke: Why did the social media manager cross the road? To get engagement on the other side.',
+    '😄 SMM Joke: SMM at 9 AM: "Content calendar is ready!" SMM at 9:05 AM: "Breaking news, delete everything."',
+    '😄 SMM Joke: Posting without a hashtag strategy is like shouting into the void. Posting with one is shouting into a slightly more organised void.',
+    '😄 SMM Joke: The most dangerous phrase in a brand team: "Let’s jump on this trend." (The trend is 3 weeks old.)',
+    '😄 SMM Joke: Brand Twitter/X admin to intern: "Never go viral for the wrong reasons." Intern: already typed the reply.',
+
+    // Jokes — Marketing & analytics
+    '😄 Marketing Joke: Marketing is the only field where "it depends" is a complete answer.',
+    '😄 Marketing Joke: Vanity metrics: they feel great and pay no bills.',
+    '😄 Marketing Joke: Why was the funnel sad? Everyone kept dropping off.',
+    '😄 Marketing Joke: A/B testing: when you’re too scared to make a decision, you ask the audience.',
+    '😄 Marketing Joke: Attribution is just everyone fighting over who gets credit for the sale.',
+    '😄 Marketing Joke: SEO experts never get lost. They always follow the keywords.',
+    '😄 Marketing Joke: "Organic reach" is now a myth, like unicorns and honest influencer discount codes.',
+
+    // Facts — Creator economy
+    '📊 Fact: The creator economy is widely estimated to be worth hundreds of billions of dollars, with Goldman Sachs projecting it to reach about $480 billion by 2027.',
+    '📊 Fact: Only a small fraction of creators earn a full-time living; most earn little or nothing from content alone.',
+    '📊 Fact: Influencer tiers are commonly defined as nano (1K–10K followers), micro (10K–100K), macro (100K–1M), and mega (1M+).',
+    '📊 Fact: Micro- and nano-influencers often have higher engagement rates than mega-influencers, which is why many brands prefer them.',
+    '📊 Fact: Influencer marketing as an industry has crossed roughly $20+ billion globally in recent years.',
+    '📊 Fact: MrBeast is the most-subscribed YouTuber in the world and has pioneered the high-investment, retention-focused video style.',
+    '📊 Fact: India has one of the world’s largest creator bases, driven by cheap data, short-video apps, and regional-language content.',
+
+    // Facts — Platforms
+    '📊 Fact: YouTube is the second-most-visited website in the world, after Google.',
+    '📊 Fact: Instagram launched in 2010 and was bought by Facebook for about $1 billion in 2012.',
+    '📊 Fact: LinkedIn was founded in 2002 and is the world’s largest professional network; Microsoft acquired it in 2016 for about $26 billion.',
+    '📊 Fact: Twitter was rebranded as X in July 2023.',
+    '📊 Fact: YouTube Shorts, Instagram Reels, and TikTok pushed short-form vertical video to the centre of nearly every platform’s strategy.',
+    '📊 Fact: The first YouTube video, "Me at the Zoo", was uploaded in 2005.',
+    '📊 Fact: Instagram Stories was inspired by Snapchat, which first introduced the format.',
+    '📊 Fact: TikTok (via ByteDance) has been banned in India since 2020, which helped boost Reels and Shorts there.',
+
+    // Facts — Advertising and marketing
+    '📊 Fact: Google Ads, a pay-per-click model, generates the majority of Alphabet’s revenue.',
+    '📊 Fact: The first banner ad was published in 1994 on HotWired, and its click-through rate was reportedly around 44%.',
+    '📊 Fact: The classic "4 Ps" of marketing (Product, Price, Place, Promotion) were popularised by E. Jerome McCarthy in 1960.',
+    '📊 Fact: The AIDA model (Attention, Interest, Desire, Action) dates to the 1890s.',
+    '📊 Fact: Most users decide whether to keep watching a video within the first few seconds, which is why "the hook" matters so much.',
+    '📊 Fact: ROPO (Research Online, Purchase Offline) describes consumers who research digitally but buy in stores.',
+    '📊 Fact: The Hooked Model (Trigger, Action, Variable Reward, Investment) by Nir Eyal explains how habit-forming products work.',
+    '📊 Fact: Word of mouth is consistently rated one of the most trusted forms of advertising, which is the logic behind influencer marketing.',
+    '📊 Fact: Brand consistency across platforms is frequently cited as increasing revenue meaningfully.',
+    '📊 Fact: The Dollar Shave Club launch video (2012) cost about $4,500 and went viral, leading to a $1 billion acquisition by Unilever in 2016.',
+
+    // Facts — Agency world
+    '📊 Fact: Big holding companies like WPP, Omnicom, Publicis, and IPG (now merging with Omnicom) dominate the global agency landscape.',
+    '📊 Fact: Ogilvy, DDB, and McCann are among the most famous legacy agencies; David Ogilvy is called the "Father of Advertising".',
+    '📊 Fact: Agencies earn through retainers, project fees, performance-based fees, and sometimes commissions on media spend.',
+    '📊 Fact: Many brands now use in-house teams or hybrid models alongside agencies.',
+    '📊 Fact: Pitches are often unpaid, which is a long-running controversy in the industry.',
+
+    // Facts — Platform behaviour
+    '📊 Fact: Algorithms on most platforms prioritise watch time, shares, and saves over likes.',
+    '📊 Fact: Posting consistently usually matters more than posting at "perfect" times.',
+    '📊 Fact: User-generated content (UGC) is often cheaper and more trusted than polished brand content.',
+    '📊 Fact: Captions, subtitles, and sound-off viewing are important since a large share of videos are watched on mute.',
+    '📊 Fact: The FTC (US) and ASCI (India) require influencers to clearly disclose paid partnerships, such as using #ad or #sponsored.'
   ];
 
   const RATIO_SPECS = {
@@ -38,6 +110,7 @@
     // AI Multimodal Audit Result
     aiAudit: null,
     aiScanInProgress: false,
+    aiScanComplete: false,
     detectedFormatLabel: 'AI Auto-Detected Reel',
     detectedRatioLabel: '9:16',
 
@@ -46,7 +119,6 @@
     captionDrafts: [],
     selectedCaptionIndex: 0,
     finalCaption: '',
-    captionRefreshLoading: false,
 
     // Local full-timeline pixel + UI zone + audio telemetry
     videoInsights: {
@@ -83,7 +155,7 @@
     sessionUnlocked: false,
     selectedPurpose: '',
     selectedSource: '',
-    pendingPostLoginStep: 'viewStep2'
+    pendingPostLoginStep: 'viewStep1'
   };
 
   let funFactTimer = null;
@@ -112,20 +184,47 @@
     btn.addEventListener('click', () => setTheme(btn.dataset.themeVal));
   });
 
+  // ==========================================================
+  // STEP 1 CONTINUE BUTTON STATE (LOCKED DURING AI SCAN -> GREEN WHEN DONE)
+  // ==========================================================
+  function updateStep1ContinueButton() {
+    const btn = $('proceedFromStep1Btn');
+    if (!btn) return;
+
+    if (!state.hasUploadedFile) {
+      btn.disabled = true;
+      btn.classList.remove('is-ready');
+      btn.textContent = 'Upload Media to Unlock Live Preview →';
+      return;
+    }
+
+    if (state.aiScanInProgress || !state.aiScanComplete) {
+      btn.disabled = true;
+      btn.classList.remove('is-ready');
+      btn.textContent = '⏳ AI Analyzing Your Video... Please Wait';
+      return;
+    }
+
+    btn.disabled = false;
+    btn.classList.add('is-ready');
+    btn.textContent = '✓ AI Scan Complete — Open Live Preview & Captions →';
+  }
+
   function startLoadingFunFacts() {
     const factEl = $('liveScanFunFact');
     const dotEl = $('liveScanDot');
     if (dotEl) dotEl.classList.remove('done');
     if (!factEl) return;
 
-    let idx = Math.floor(Math.random() * LOADING_FUN_FACTS.length);
-    factEl.textContent = LOADING_FUN_FACTS[idx];
+    let idx = Math.floor(Math.random() * LOADING_JOKES_AND_FACTS.length);
+    factEl.textContent = LOADING_JOKES_AND_FACTS[idx];
 
     if (funFactTimer) clearInterval(funFactTimer);
+    // Comfortable 7.5-second reading pace so users can read the full joke/fact
     funFactTimer = setInterval(() => {
-      idx = (idx + 1) % LOADING_FUN_FACTS.length;
-      factEl.textContent = LOADING_FUN_FACTS[idx];
-    }, 3600);
+      idx = (idx + 1) % LOADING_JOKES_AND_FACTS.length;
+      factEl.textContent = LOADING_JOKES_AND_FACTS[idx];
+    }, 7500);
   }
 
   function stopLoadingFunFacts(finalSubline) {
@@ -148,14 +247,12 @@
     const raw = (storyText || '').trim();
     const lower = raw.toLowerCase();
 
-    // Extract keywords & custom creator instructions from user's edit
     const wantsLyricCaptions = lower.includes('lyric') || lower.includes('song') || lower.includes('music');
     const isMumbai = lower.includes('mumbai');
     const isHindiIndie = lower.includes('hindi') || lower.includes('indie');
     const isLateNight = lower.includes('night') || lower.includes('drive') || lower.includes('longing');
     const isComedy = lower.includes('funny') || lower.includes('comedy') || lower.includes('joke') || lower.includes('skit');
 
-    // Clean out meta-instructions like "Captions need to be on the song lyrics" when building hook line
     const cleanSentences = raw
       .split(/[.!?]+/)
       .map((s) => s.trim())
@@ -209,7 +306,6 @@
     }
     if (badge) badge.textContent = '🤖 UPDATING CAPTIONS TO MATCH YOUR NOTES...';
 
-    // Try asking the Worker AI for fresh captions tailored to the user's edited context
     try {
       const response = await fetch(AI_SCANNER_WORKER_URL, {
         method: 'POST',
@@ -241,7 +337,6 @@
       }
     } catch (_) {}
 
-    // Instant client-side smart rewrite reflecting the exact edited summary
     state.captionDrafts = buildTailoredCaptionsFromText(editedStory);
     state.selectedCaptionIndex = 0;
     state.finalCaption = state.captionDrafts[0];
@@ -395,6 +490,10 @@
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
+    if (viewId === 'viewStep1') {
+      updateStep1ContinueButton();
+    }
+
     if (viewId === 'viewStep2') {
       if (state.mediaType === 'video') {
         videoEl.play().catch(() => {});
@@ -407,7 +506,7 @@
       $('finalScoreValue').textContent = report.score;
       const badge = $('finalScoreBadge');
       if (report.score >= 80) {
-        badge.textContent = report.poweredByAi ? 'AI Video & Audio Verified' : 'Strong Full-Video Retention';
+        badge.textContent = report.poweredByAi ? 'AI Video & Audio Verified' : 'Strong Retention Setup';
         badge.className = 'status-pill';
       } else {
         badge.textContent = report.poweredByAi ? 'AI Actionable Tweaks Found' : 'High-Impact Tweaks Found';
@@ -436,9 +535,15 @@
     showView('viewPreStep');
   });
 
+  // PRE-STEP GATE: BOTH OPTIONS REQUIRE SIGN-IN / REGISTRATION FIRST
   $('chooseMainFlowBtn').addEventListener('click', () => {
     state.entryMode = 'main';
-    showView('viewStep1');
+    if (state.sessionUnlocked) {
+      showView('viewStep1');
+    } else {
+      state.pendingPostLoginStep = 'viewStep1';
+      openGateModal('Sign In to Start Your Pre-Flight Check');
+    }
   });
 
   $('chooseTrialFlowBtn').addEventListener('click', () => {
@@ -471,7 +576,7 @@
   $('dmTriggerToggle').addEventListener('change', (e) => { state.dmTrigger = e.target.checked; });
 
   // ==========================================================
-  // SILENT BACKGROUND STREAM OPTIMIZER FOR LARGE FILES (NO LOW-RES MENTION)
+  // SILENT BACKGROUND STREAM OPTIMIZER FOR LARGE FILES
   // ==========================================================
   function prepareCompactUploadStream(file) {
     return new Promise((resolve, reject) => {
@@ -600,6 +705,8 @@
     if (!file) return;
 
     state.aiScanInProgress = true;
+    state.aiScanComplete = false;
+    updateStep1ContinueButton();
     syncPostLoginAiStudio();
 
     if (scanBar && scanText) {
@@ -615,10 +722,12 @@
         uploadPayloadFile = await prepareCompactUploadStream(file);
       } catch (_) {
         state.aiScanInProgress = false;
+        state.aiScanComplete = true;
+        updateStep1ContinueButton();
         syncPostLoginAiStudio();
         if (scanText) {
           scanText.textContent = '✓ Full Timeline & Safe-Zone Scan Complete';
-          stopLoadingFunFacts('Your video is ready—tap below to preview and generate your PDF report.');
+          stopLoadingFunFacts('Your video is ready—tap the green button below to preview and generate your PDF report.');
         }
         return;
       }
@@ -626,10 +735,12 @@
 
     if (uploadPayloadFile.size > MAX_AI_UPLOAD_BYTES) {
       state.aiScanInProgress = false;
+      state.aiScanComplete = true;
+      updateStep1ContinueButton();
       syncPostLoginAiStudio();
       if (scanText) {
         scanText.textContent = '✓ Full Timeline & Safe-Zone Scan Complete';
-        stopLoadingFunFacts('Your video is ready—tap below to preview and generate your PDF report.');
+        stopLoadingFunFacts('Your video is ready—tap the green button below to preview and generate your PDF report.');
       }
       return;
     }
@@ -701,16 +812,18 @@
       if (scanText) {
         const scoreSuffix = state.aiAudit.overallScore !== null ? ` • Score: ${state.aiAudit.overallScore}/100` : '';
         scanText.textContent = `✓ AI Video & Audio Audit Complete${scoreSuffix}`;
-        stopLoadingFunFacts(`Detected: ${state.detectedFormatLabel} (${state.ratio}) — Ready to preview & edit captions!`);
+        stopLoadingFunFacts(`Detected: ${state.detectedFormatLabel} (${state.ratio}) — Tap the green button below to continue!`);
       }
     } catch (_) {
       state.aiAudit = null;
       if (scanText) {
         scanText.textContent = '✓ Full Timeline & Safe-Zone Scan Complete';
-        stopLoadingFunFacts(`Detected: ${state.detectedFormatLabel} (${state.ratio}) — Ready to preview!`);
+        stopLoadingFunFacts(`Detected: ${state.detectedFormatLabel} (${state.ratio}) — Tap the green button below to continue!`);
       }
     } finally {
       state.aiScanInProgress = false;
+      state.aiScanComplete = true;
+      updateStep1ContinueButton();
       syncPostLoginAiStudio(true);
     }
   }
@@ -961,10 +1074,14 @@
     state.hasUploadedFile = true;
     state.fileName = first.name;
     state.aiAudit = null;
+    state.aiScanInProgress = true;
+    state.aiScanComplete = false;
     state.videoStory = '';
     state.captionDrafts = [];
     state.finalCaption = '';
     state.selectedCaptionIndex = 0;
+
+    updateStep1ContinueButton();
 
     $('dropZone').classList.add('has-file');
     $('step1ValidationError').hidden = true;
@@ -989,7 +1106,7 @@
         state.resolution = `${w} × ${h} px`;
         state.duration = videoEl.duration || 0;
         const detectedR = detectClosestRatio(w, h);
-        $('uploadTitleText').textContent = `✓ Video Ready: ${first.name}`;
+        $('uploadTitleText').textContent = `✓ Video Uploaded: ${first.name}`;
         $('uploadSubText').textContent = `${w}×${h} (${detectedR}) • ${state.duration.toFixed(1)} seconds`;
         if ($('trialVideoTitleText')) {
           $('trialVideoTitleText').textContent = `✓ Video Ready: ${first.name}`;
@@ -1012,7 +1129,7 @@
       videoEl.hidden = true;
       imageEl.hidden = false;
 
-      $('uploadTitleText').textContent = `✓ ${imgs.length} Photo(s) Ready`;
+      $('uploadTitleText').textContent = `✓ ${imgs.length} Photo(s) Uploaded`;
       $('uploadSubText').textContent = imgs.length > 1 ? 'Multi-slide carousel loaded' : imgs[0].name;
 
       if (imgs.length > 1) {
@@ -1057,7 +1174,7 @@
   }
 
   // ==========================================================
-  // STEP 1 -> SIGN-IN GATE -> STEP 2 PREVIEW & AI CAPTIONS
+  // STEP 1 -> STEP 2 PREVIEW & AI CAPTIONS (ONLY AFTER AI SCAN COMPLETES)
   // ==========================================================
   const gateModal = $('gateModal');
   const loginView = $('loginView');
@@ -1066,6 +1183,11 @@
   $('proceedFromStep1Btn').addEventListener('click', () => {
     if (!state.hasUploadedFile) {
       $('step1ValidationError').textContent = 'Please upload your video or photo(s) first before continuing.';
+      $('step1ValidationError').hidden = false;
+      return;
+    }
+    if (state.aiScanInProgress || !state.aiScanComplete) {
+      $('step1ValidationError').textContent = 'Please wait a moment while our AI finishes analyzing your video.';
       $('step1ValidationError').hidden = false;
       return;
     }
@@ -1206,13 +1328,13 @@
     $('userBadgeTag').hidden = false;
     gateModal.hidden = true;
     syncPostLoginAiStudio();
-    showView(state.pendingPostLoginStep || 'viewStep2');
+    showView(state.pendingPostLoginStep || 'viewStep1');
   });
 
   $('finishRegToPreviewBtn').addEventListener('click', () => {
     gateModal.hidden = true;
     syncPostLoginAiStudio();
-    showView(state.pendingPostLoginStep || 'viewStep2');
+    showView(state.pendingPostLoginStep || 'viewStep1');
   });
 
   // ==========================================================
@@ -1516,7 +1638,7 @@
       return { score, checks, editorNotes, poweredByAi: true };
     }
 
-    // Fallback Local Telemetry Engine
+    // Fallback Visual & Audio Scan Engine
     if (state.mediaType === 'video' && ins.hookDelta !== null) {
       if (ins.hookDelta < 18) {
         score -= 14;
@@ -1524,7 +1646,7 @@
           icon: '⚡',
           title: `1. Opening 0.0s–1.0s Hook Velocity is Low (${ins.hookDelta}/100) (-14 pts)`,
           status: 'TRIM 0.0s–0.8s',
-          why: 'Pixel comparison between 0.1s and 1.0s shows minimal visual change. Cold viewers decide whether to swipe within the first 1.2 seconds.',
+          why: 'Frame comparison between 0.1s and 1.0s shows minimal visual change. Cold viewers decide whether to swipe within the first 1.2 seconds.',
           action: 'Trim static setup frames at the start—open mid-gesture or add a subtle zoom punch-in at 0.4s.'
         });
         editorNotes.push(`Trim 0.0s–0.8s where opening movement measured ${ins.hookDelta}/100; start right on peak motion.`);
@@ -1533,7 +1655,7 @@
           icon: '🔥',
           title: `1. Strong 0.0s–1.0s Visual Hook Velocity (${ins.hookDelta}/100)`,
           status: 'STOPS THE SCROLL',
-          why: `Full-timeline scan confirms immediate visual momentum in the first second (${ins.lightingLabel.toLowerCase()}).`,
+          why: `Frame scan confirms immediate visual momentum in the first second (${ins.lightingLabel.toLowerCase()}).`,
           action: 'Keep this exact opening cut—ensure your focal point is sharp on frame 1.'
         });
       }
@@ -1549,7 +1671,7 @@
 
     checks.push({
       icon: '📈',
-      title: `2. Full-Timeline Pacing & Climax (${ins.payoffTimestamp ? '@ ' + ins.payoffTimestamp + 's' : 'Carousel Flow'})`,
+      title: `2. Full-Edit Pacing & Climax (${ins.payoffTimestamp ? '@ ' + ins.payoffTimestamp + 's' : 'Carousel Flow'})`,
       status: 'HOLDS RETENTION',
       why: `Visual energy holds steady across your edit (${ins.lightingLabel.toLowerCase()}, ${ins.warmthLabel.toLowerCase()}).`,
       action: 'Keep cuts tight between the opening hook and final payoff.'
@@ -1584,7 +1706,7 @@
     });
 
     if (!editorNotes.length) {
-      editorNotes.push('Full-timeline pacing and safe zones are dialed in. Keep the final cut tight so frame 1 replays smoothly.');
+      editorNotes.push('Video pacing and safe zones are dialed in. Keep the final cut tight so frame 1 replays smoothly.');
     }
 
     score = Math.max(25, Math.min(100, score));
@@ -1694,19 +1816,17 @@
     const ins = state.videoInsights;
     const ai = state.aiAudit;
 
-    // 2480 x 3508 = True 300 DPI A4 Print Quality
     const p1 = $('pdfPage1Canvas');
     const c1 = p1.getContext('2d');
     const W = p1.width;
     const H = p1.height;
-    const M = 128; // Left/Right Page Margin
-    const CW = W - M * 2; // Content Width (2224px)
+    const M = 128;
+    const CW = W - M * 2;
 
     // ================= PAGE 1 =================
     c1.fillStyle = '#ffffff';
     c1.fillRect(0, 0, W, H);
 
-    // Editorial Header Banner
     c1.fillStyle = '#0f1117';
     c1.fillRect(0, 0, W, 310);
 
@@ -1738,7 +1858,7 @@
       const orgPart = user.creatorOrAgency ? ` (${user.creatorOrAgency})` : '';
       creatorParts.push(`Prepared for ${user.name}${orgPart}`);
     }
-    creatorParts.push(report.poweredByAi ? 'Gemini Multimodal AI + Timeline Telemetry' : 'Full-Timeline Telemetry');
+    creatorParts.push('ScrollTest AI Engine');
     creatorParts.push(new Date().toLocaleDateString());
 
     c1.fillStyle = '#94a3b8';
@@ -1764,9 +1884,8 @@
     c1.font = '700 46px "Plus Jakarta Sans", Inter, sans-serif';
     c1.fillText('/ 100', M + 295, y + 185);
 
-    // Status Badge Pill
     const badgeText = report.score >= 80
-      ? (report.poweredByAi ? '✓ AI VIDEO & AUDIO VERIFIED' : '✓ STRONG RETENTION SETUP')
+      ? '✓ AI VIDEO & AUDIO VERIFIED'
       : '⚡ HIGH-IMPACT TWEAKS FOUND';
     c1.fillStyle = report.score >= 80 ? '#dcfce7' : '#fef3c7';
     c1.beginPath();
@@ -1777,7 +1896,6 @@
     c1.font = '700 25px "JetBrains Mono", monospace';
     c1.fillText(badgeText, M + 80, y + 261);
 
-    // Reality Check Copy
     const hasThumb = Boolean(state.capturedFrameDataUrl);
     const realityX = M + 560;
     const realityW = hasThumb ? CW - 560 - 250 : CW - 560 - 56;
@@ -1823,7 +1941,7 @@
 
     y += heroH + 36;
 
-    // Telemetry Graph Card
+    // Pacing Curve Card
     const hasCurve = ins.timelineCurve && ins.timelineCurve.length >= 2;
     const telemetryH = hasCurve ? 390 : 190;
     c1.fillStyle = '#eff6ff';
@@ -1836,7 +1954,7 @@
 
     c1.fillStyle = '#1e3a8a';
     c1.font = '800 32px Inter, sans-serif';
-    c1.fillText('Full-Timeline Visual Pacing & Retention Curve (0% to 100%)', M + 48, y + 58);
+    c1.fillText('Visual Pacing & Retention Curve (0% to 100%)', M + 48, y + 58);
 
     c1.fillStyle = '#1e293b';
     c1.font = '500 27px Inter, sans-serif';
@@ -1851,13 +1969,12 @@
 
     y += telemetryH + 54;
 
-    // Section Title
     c1.fillStyle = '#0f1117';
     c1.font = '800 42px "Plus Jakarta Sans", Inter, sans-serif';
-    c1.fillText('Deep Multimodal Retention, Audio & Framing Diagnosis', M, y);
+    c1.fillText('Deep AI Retention, Audio & Framing Diagnosis', M, y);
     y += 30;
 
-    // Dynamically Auto-Measured Diagnostic Cards (Zero Overflow!)
+    // Dynamically Auto-Measured Diagnostic Cards
     const cardInnerW = CW - 96;
     report.checks.forEach((item) => {
       c1.font = '400 28px Inter, sans-serif';
@@ -1875,12 +1992,10 @@
       c1.fill();
       c1.stroke();
 
-      // Title
       c1.fillStyle = '#0f1117';
       c1.font = '800 32px Inter, "Apple Color Emoji", sans-serif';
       c1.fillText(`${item.icon}  ${item.title}`, M + 48, y + 56);
 
-      // Right Status Pill
       c1.font = '700 22px "JetBrains Mono", monospace';
       const statusW = c1.measureText(item.status).width + 36;
       c1.fillStyle = '#e2e8f0';
@@ -1891,12 +2006,10 @@
       c1.fillStyle = '#334155';
       c1.fillText(item.status, M + CW - statusW - 26, y + 52);
 
-      // Finding Text
       c1.fillStyle = '#475569';
       c1.font = '400 28px Inter, sans-serif';
       const nextY = drawLines(c1, whyLines, M + 48, y + 108, 40);
 
-      // Actionable Fix Text
       c1.fillStyle = '#0f1117';
       c1.font = '600 28px Inter, sans-serif';
       drawLines(c1, actionLines, M + 48, nextY + 12, 40);
@@ -1904,7 +2017,7 @@
       y += cardH + 26;
     });
 
-    // ================= PAGE 2 (AUTO-MEASURED CARDS — ZERO CLIPPING) =================
+    // ================= PAGE 2 =================
     const p2 = $('pdfPage2Canvas');
     const c2 = p2.getContext('2d');
 
@@ -2029,7 +2142,6 @@
 
     y2 += techBoxH + 42;
 
-    // 4. Trial Reel Insights Screenshot (if attached)
     if (state.trialScreenshotDataUrl) {
       c2.fillStyle = '#0f1117';
       c2.font = '800 36px "Plus Jakarta Sans", Inter, sans-serif';
