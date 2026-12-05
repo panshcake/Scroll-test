@@ -65,7 +65,7 @@
           <span class="mode-icon">📊</span>
           <span class="mode-pill secondary">POST-TEST DIAGNOSIS</span>
           <h2>Diagnose a Trial Reel</h2>
-          <p>Already posted a Trial Reel? Attach your video + Instagram Insights screenshot or 3s skip rate to diagnose why non-followers swiped.</p>
+          <p>Already posted a Trial Reel? Upload your video + up to 5 Instagram Insights screenshots so AI can diagnose cold-audience retention and remember what works for you.</p>
           <span class="mode-cta">Sign In &amp; Open Trial Insights →</span>
         </button>
       </div>
@@ -94,7 +94,7 @@
           </label>
           <input type="file" id="mediaInput" accept="video/*,image/*" multiple hidden />
 
-          <!-- SLEEK LOADING / STATUS CARD WITH JOKES & FACTS -->
+          <!-- SLEEK LOADING / STATUS CARD WITH SHUFFLED JOKES & FACTS -->
           <div class="scan-card" id="liveScanPill" hidden>
             <div class="scan-card-top">
               <span class="pulse-dot" id="liveScanDot"></span>
@@ -250,7 +250,7 @@
       </div>
     </section>
 
-    <!-- STEP 3: FINAL SCORE & HIGH-DPI EDITORIAL 2-PAGE PDF -->
+    <!-- STEP 3: FINAL SCORE & HIGH-DPI EDITORIAL 2-PAGE PRE-FLIGHT PDF -->
     <section id="viewStep3" hidden>
       <div class="step-card narrow-card">
         <div class="step-card-header">
@@ -282,7 +282,7 @@
         <div class="next-step-banner">
           <div>
             <strong>Testing as a Trial Reel first?</strong>
-            <p>Come back after 24 hours with your Trial Reel Insights to diagnose cold-audience skip rate.</p>
+            <p>Come back after 24 hours with up to 5 Trial Reel Insights screenshots so AI can learn from your real performance.</p>
           </div>
           <button type="button" class="secondary-btn" id="goToStep4TrialBtn">Open Trial Insights →</button>
         </div>
@@ -293,16 +293,22 @@
       </div>
     </section>
 
-    <!-- STEP 4: TRIAL REEL INSIGHTS DIAGNOSIS -->
+    <!-- STEP 4: MULTI-SCREENSHOT TRIAL REEL INSIGHTS DIAGNOSIS & CREATOR LEARNING -->
     <section id="viewStep4" hidden>
       <div class="step-card narrow-card">
         <div class="step-card-header">
           <div>
-            <span class="eyebrow-tag" id="step4BadgeTag">STEP 4 OF 4 • FINAL STEP</span>
+            <span class="eyebrow-tag" id="step4BadgeTag">STEP 4 OF 4 • TRIAL REEL LAB</span>
             <h2>Trial Reel Insights Diagnosis</h2>
-            <p>Match your non-follower skip rate against our AI video &amp; audio scan.</p>
+            <p>Upload your Trial Reel video + up to 5 Instagram Insights screenshots. AI reads your retention curve, skip rate, and shares—and remembers what works for your next upload.</p>
           </div>
           <button type="button" class="ghost-btn" id="backFromTrialBtn">← Back</button>
+        </div>
+
+        <!-- Past Learning Memory Banner (Shown if user has prior Trial Reel history) -->
+        <div class="memory-banner" id="trialPastMemoryBanner" hidden>
+          <span class="memory-pill">🧠 CREATOR LEARNING MEMORY ACTIVE</span>
+          <p id="trialPastMemoryText"></p>
         </div>
 
         <div class="field-block" id="directTrialMediaBlock" hidden>
@@ -311,44 +317,60 @@
             <span class="drop-icon">🎬</span>
             <span class="drop-copy">
               <strong id="trialVideoTitleText">Upload the Trial Reel video you posted</strong>
-              <span id="trialVideoSubText">AI will scan the video + audio and match it with your Insights</span>
+              <span id="trialVideoSubText">AI watches the video + audio to match your Insights screenshots against actual scenes</span>
             </span>
           </label>
           <input type="file" id="trialDirectVideoInput" accept="video/*" hidden />
         </div>
 
         <div class="field-block">
-          <label class="block-label" for="trialScreenshotInput">Attach Instagram Trial Insights Screenshot (Optional)</label>
+          <div class="label-row">
+            <label class="block-label" for="trialScreenshotInput">
+              2. Attach Instagram Trial Insights Screenshots (1 to 5 Screenshots) <span class="req">Required</span>
+            </label>
+            <span class="hint-chip" id="trialScreenshotCountChip">0 / 5 added</span>
+          </div>
           <label class="drop-zone" id="trialScreenDropZone" for="trialScreenshotInput">
             <span class="drop-icon">📸</span>
             <span class="drop-copy">
-              <strong id="trialScreenshotLabel">Upload screenshot of your Trial Reel Insights</strong>
-              <span>Embedded directly into Page 2 of your PDF diagnosis</span>
+              <strong id="trialScreenshotLabel">Upload 1 to 5 screenshots of your Trial Reel Insights</strong>
+              <span>Include Overview, Retention Graph, Non-Follower Reach, and Shares/Saves</span>
             </span>
           </label>
-          <input type="file" id="trialScreenshotInput" accept="image/*" hidden />
+          <input type="file" id="trialScreenshotInput" accept="image/*" multiple hidden />
+
+          <!-- Thumbnail Strip for 1-5 Screenshots -->
+          <div class="ss-thumb-grid" id="trialScreenshotsPreviewGrid" hidden></div>
         </div>
 
         <div class="two-col-grid">
           <div class="field-block">
-            <label class="block-label" for="trialSkipInput">3-Second Skip Rate (%)</label>
-            <input type="number" id="trialSkipInput" class="studio-input" min="0" max="100" step="0.1" placeholder="e.g. 58.5" />
+            <label class="block-label" for="trialSkipInput">3-Second Skip Rate (%) (Optional)</label>
+            <input type="number" id="trialSkipInput" class="studio-input" min="0" max="100" step="0.1" placeholder="Auto-read from SS or enter e.g. 54.2" />
           </div>
           <div class="field-block">
-            <label class="block-label" for="trialWatchSecInput">Average Watch Time (sec)</label>
-            <input type="number" id="trialWatchSecInput" class="studio-input" min="0" max="300" step="0.1" placeholder="e.g. 9.4" />
+            <label class="block-label" for="trialWatchSecInput">Average Watch Time (sec) (Optional)</label>
+            <input type="number" id="trialWatchSecInput" class="studio-input" min="0" max="300" step="0.1" placeholder="Auto-read from SS or enter e.g. 11.4" />
           </div>
         </div>
 
         <div class="field-block">
-          <label class="block-label" for="trialStoryInput">Video Summary (Auto-filled by AI — edit if needed)</label>
-          <textarea id="trialStoryInput" class="studio-textarea" rows="2" placeholder="Optional notes on what the Trial Reel is about..."></textarea>
+          <label class="block-label" for="trialStoryInput">Video Context / Notes (Auto-filled by AI — edit if needed)</label>
+          <textarea id="trialStoryInput" class="studio-textarea" rows="2" placeholder="Optional context on the Trial Reel or what you tested..."></textarea>
+        </div>
+
+        <div class="scan-card" id="trialAnalyzeLoadingCard" hidden>
+          <div class="scan-card-top">
+            <span class="pulse-dot"></span>
+            <strong id="trialAnalyzeStatusText">AI is reading your Insights screenshots &amp; diagnosing retention...</strong>
+          </div>
+          <p class="scan-fun-fact" id="trialAnalyzeFunFact"></p>
         </div>
 
         <div class="error-banner" id="trialStepError" hidden></div>
 
         <button type="button" class="primary-btn full-width" id="downloadTrialDiagnosisPdfBtn">
-          Download Trial Reel Diagnosis PDF ↓
+          Analyze Trial Insights &amp; Download Dedicated PDF ↓
         </button>
       </div>
     </section>
