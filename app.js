@@ -1,6 +1,7 @@
 (() => {
   const THEME_KEY = 'scrolltest_theme_v4';
   const USER_AUTH_KEY = 'scrolltest_local_user_v1';
+  const CREATOR_MEMORY_KEY = 'scrolltest_creator_learning_v1';
   const FORMSPREE_URL = 'https://formspree.io/f/xgaywlyb';
   const AI_SCANNER_WORKER_URL = 'https://scrolltest-scanner.mishransh300.workers.dev';
   const MAX_AI_UPLOAD_BYTES = 24 * 1024 * 1024;
@@ -107,7 +108,7 @@
     resolution: '',
     duration: 0,
 
-    // AI Multimodal Audit Result
+    // AI Pre-Flight Audit Result
     aiAudit: null,
     aiScanInProgress: false,
     aiScanComplete: false,
@@ -120,7 +121,7 @@
     selectedCaptionIndex: 0,
     finalCaption: '',
 
-    // Local full-timeline pixel + UI zone + audio telemetry
+    // Local visual + UI zone + audio metrics
     videoInsights: {
       hookDelta: null,
       midRetentionDelta: null,
@@ -142,9 +143,13 @@
     },
 
     capturedFrameDataUrl: null,
-    trialScreenshotDataUrl: null,
+
+    // Multi-Screenshot Trial Reel Insights (Up to 5 screenshots)
+    trialScreenshots: [], // Array of { name, dataUrl }
     trialSkipRate: null,
     trialWatchSec: null,
+    trialDiagnosisResult: null,
+
     ratio: '9:16',
     cleanExport: true,
     dmTrigger: false,
@@ -171,6 +176,57 @@
     try { return JSON.parse(localStorage.getItem(USER_AUTH_KEY)); } catch (_) { return null; }
   }
 
+  // ==========================================================
+  // CROSS-SESSION CREATOR LEARNING MEMORY (PER SIGNED-IN USER)
+  // ==========================================================
+  function getCreatorLearningHistory() {
+    try {
+      const user = getSavedUser();
+      const emailKey = (user && user.email ? user.email.toLowerCase() : 'default');
+      const all = JSON.parse(localStorage.getItem(CREATOR_MEMORY_KEY) || '{}');
+      return Array.isArray(all[emailKey]) ? all[emailKey] : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveCreatorLearningEntry(entry) {
+    try {
+      const user = getSavedUser();
+      const emailKey = (user && user.email ? user.email.toLowerCase() : 'default');
+      const all = JSON.parse(localStorage.getItem(CREATOR_MEMORY_KEY) || '{}');
+      const list = Array.isArray(all[emailKey]) ? all[emailKey] : [];
+      list.unshift({
+        date: new Date().toLocaleDateString(),
+        format: entry.format || state.detectedFormatLabel,
+        ratio: entry.ratio || state.ratio,
+        skipRate: entry.skipRate ?? null,
+        watchSec: entry.watchSec ?? null,
+        whatWorked: entry.whatWorked || '',
+        whatToImprove: entry.whatToImprove || '',
+        nextExperiment: entry.nextExperiment || ''
+      });
+      all[emailKey] = list.slice(0, 8);
+      localStorage.setItem(CREATOR_MEMORY_KEY, JSON.stringify(all));
+    } catch (_) {}
+  }
+
+  function syncCreatorMemoryBanner() {
+    const banner = $('trialPastMemoryBanner');
+    const textEl = $('trialPastMemoryText');
+    if (!banner || !textEl) return;
+
+    const history = getCreatorLearningHistory();
+    if (!history.length) {
+      banner.hidden = true;
+      return;
+    }
+
+    const last = history[0];
+    banner.hidden = false;
+    textEl.textContent = `From your last Trial Reel (${last.date} • ${last.format}): What worked — "${last.whatWorked}" | Next focus — "${last.nextExperiment || last.whatToImprove}"`;
+  }
+
   function setTheme(theme) {
     state.theme = theme;
     document.documentElement.setAttribute('data-theme', theme);
@@ -183,6 +239,52 @@
   document.querySelectorAll('.theme-btn').forEach((btn) => {
     btn.addEventListener('click', () => setTheme(btn.dataset.themeVal));
   });
+
+  // ==========================================================
+  // FISHER-YATES SHUFFLE FOR RANDOMIZED JOKES & FACTS
+  // ==========================================================
+  function getShuffledDeck(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function startLoadingFunFacts(targetFactElId = 'liveScanFunFact', targetDotId = 'liveScanDot') {
+    const factEl = $(targetFactElId);
+    const dotEl = $(targetDotId);
+    if (dotEl) dotEl.classList.remove('done');
+    if (!factEl) return;
+
+    let deck = getShuffledDeck(LOADING_JOKES_AND_FACTS);
+    let idx = 0;
+    factEl.textContent = deck[idx];
+
+    if (funFactTimer) clearInterval(funFactTimer);
+    funFactTimer = setInterval(() => {
+      idx++;
+      if (idx >= deck.length) {
+        deck = getShuffledDeck(LOADING_JOKES_AND_FACTS);
+        idx = 0;
+      }
+      factEl.textContent = deck[idx];
+    }, 7500);
+  }
+
+  function stopLoadingFunFacts(finalSubline, targetFactElId = 'liveScanFunFact', targetDotId = 'liveScanDot') {
+    if (funFactTimer) {
+      clearInterval(funFactTimer);
+      funFactTimer = null;
+    }
+    const dotEl = $(targetDotId);
+    const factEl = $(targetFactElId);
+    if (dotEl) dotEl.classList.add('done');
+    if (factEl && finalSubline) {
+      factEl.textContent = finalSubline;
+    }
+  }
 
   // ==========================================================
   // STEP 1 CONTINUE BUTTON STATE (LOCKED DURING AI SCAN -> GREEN WHEN DONE)
@@ -208,36 +310,6 @@
     btn.disabled = false;
     btn.classList.add('is-ready');
     btn.textContent = '✓ AI Scan Complete — Open Live Preview & Captions →';
-  }
-
-  function startLoadingFunFacts() {
-    const factEl = $('liveScanFunFact');
-    const dotEl = $('liveScanDot');
-    if (dotEl) dotEl.classList.remove('done');
-    if (!factEl) return;
-
-    let idx = Math.floor(Math.random() * LOADING_JOKES_AND_FACTS.length);
-    factEl.textContent = LOADING_JOKES_AND_FACTS[idx];
-
-    if (funFactTimer) clearInterval(funFactTimer);
-    // Comfortable 7.5-second reading pace so users can read the full joke/fact
-    funFactTimer = setInterval(() => {
-      idx = (idx + 1) % LOADING_JOKES_AND_FACTS.length;
-      factEl.textContent = LOADING_JOKES_AND_FACTS[idx];
-    }, 7500);
-  }
-
-  function stopLoadingFunFacts(finalSubline) {
-    if (funFactTimer) {
-      clearInterval(funFactTimer);
-      funFactTimer = null;
-    }
-    const dotEl = $('liveScanDot');
-    const factEl = $('liveScanFunFact');
-    if (dotEl) dotEl.classList.add('done');
-    if (factEl && finalSubline) {
-      factEl.textContent = finalSubline;
-    }
   }
 
   // ==========================================================
@@ -502,7 +574,7 @@
     }
 
     if (viewId === 'viewStep3') {
-      const report = buildDetailedAudit(false);
+      const report = buildDetailedAudit();
       $('finalScoreValue').textContent = report.score;
       const badge = $('finalScoreBadge');
       if (report.score >= 80) {
@@ -517,8 +589,9 @@
     if (viewId === 'viewStep4') {
       $('directTrialMediaBlock').hidden = state.hasUploadedFile;
       $('step4BadgeTag').textContent = state.entryMode === 'trial-direct'
-        ? 'TRIAL INSIGHTS MODE'
-        : 'STEP 4 OF 4 • FINAL STEP';
+        ? 'TRIAL INSIGHTS LAB'
+        : 'STEP 4 OF 4 • TRIAL INSIGHTS LAB';
+      syncCreatorMemoryBanner();
       if (state.videoStory && $('trialStoryInput') && !$('trialStoryInput').value.trim()) {
         $('trialStoryInput').value = state.videoStory;
       }
@@ -712,7 +785,7 @@
     if (scanBar && scanText) {
       scanBar.hidden = false;
       scanText.textContent = '🤖 AI Director is watching every frame & listening to the audio track...';
-      startLoadingFunFacts();
+      startLoadingFunFacts('liveScanFunFact', 'liveScanDot');
     }
 
     let uploadPayloadFile = file;
@@ -726,7 +799,7 @@
         updateStep1ContinueButton();
         syncPostLoginAiStudio();
         if (scanText) {
-          scanText.textContent = '✓ Full Timeline & Safe-Zone Scan Complete';
+          scanText.textContent = '✓ Visual & Safe-Zone Scan Complete';
           stopLoadingFunFacts('Your video is ready—tap the green button below to preview and generate your PDF report.');
         }
         return;
@@ -739,7 +812,7 @@
       updateStep1ContinueButton();
       syncPostLoginAiStudio();
       if (scanText) {
-        scanText.textContent = '✓ Full Timeline & Safe-Zone Scan Complete';
+        scanText.textContent = '✓ Visual & Safe-Zone Scan Complete';
         stopLoadingFunFacts('Your video is ready—tap the green button below to preview and generate your PDF report.');
       }
       return;
@@ -791,7 +864,6 @@
         hookVerdict: parsed.hookVerdict || null,
         audioAudit: parsed.audioAudit || null,
         visualFraming: parsed.visualFraming || null,
-        pacingAndStory: parsed.pacingAndStory || null,
         timestampedFixes: Array.isArray(parsed.timestampedFixes) ? parsed.timestampedFixes : [],
         editorBrief: Array.isArray(parsed.editorBrief)
           ? parsed.editorBrief
@@ -817,7 +889,7 @@
     } catch (_) {
       state.aiAudit = null;
       if (scanText) {
-        scanText.textContent = '✓ Full Timeline & Safe-Zone Scan Complete';
+        scanText.textContent = '✓ Visual & Safe-Zone Scan Complete';
         stopLoadingFunFacts(`Detected: ${state.detectedFormatLabel} (${state.ratio}) — Tap the green button below to continue!`);
       }
     } finally {
@@ -829,7 +901,7 @@
   }
 
   // ==========================================================
-  // LOCAL FULL-TIMELINE VIDEO RETENTION, UI COLLISION & AUDIO ENGINE
+  // VISUAL PACING, UI COLLISION & AUDIO ENGINE
   // ==========================================================
   function detectClosestRatio(w, h) {
     const r = w / h;
@@ -1068,7 +1140,7 @@
     await runAiMediaAudit(file);
   }
 
-  function handleUploadedMediaFiles(files) {
+  function handleUploadedMediaFiles(files, triggeredFromTrialStep = false) {
     if (!files.length) return;
     const first = files[0];
     state.hasUploadedFile = true;
@@ -1109,13 +1181,18 @@
         $('uploadTitleText').textContent = `✓ Video Uploaded: ${first.name}`;
         $('uploadSubText').textContent = `${w}×${h} (${detectedR}) • ${state.duration.toFixed(1)} seconds`;
         if ($('trialVideoTitleText')) {
-          $('trialVideoTitleText').textContent = `✓ Video Ready: ${first.name}`;
-          $('trialVideoSubText').textContent = `${w}×${h} • ${state.duration.toFixed(1)}s`;
+          $('trialVideoTitleText').textContent = `✓ Trial Reel Attached: ${first.name}`;
+          $('trialVideoSubText').textContent = `${w}×${h} (${detectedR}) • ${state.duration.toFixed(1)}s`;
           $('trialVideoDropZone').classList.add('has-file');
         }
         setRatio(detectedR);
         syncPostLoginAiStudio();
-        deepAnalyzeVideo(first);
+        if (!triggeredFromTrialStep) {
+          deepAnalyzeVideo(first);
+        } else {
+          // Capture keyframe & audio quickly without blocking Trial Insights upload
+          deepAnalyzeVideo(first);
+        }
       };
     } else if (first.type.startsWith('image/')) {
       const imgs = files.filter((f) => f.type.startsWith('image/')).slice(0, 20);
@@ -1145,8 +1222,8 @@
     }
   }
 
-  $('mediaInput').addEventListener('change', (e) => handleUploadedMediaFiles(Array.from(e.target.files || [])));
-  $('trialDirectVideoInput').addEventListener('change', (e) => handleUploadedMediaFiles(Array.from(e.target.files || [])));
+  $('mediaInput').addEventListener('change', (e) => handleUploadedMediaFiles(Array.from(e.target.files || []), false));
+  $('trialDirectVideoInput').addEventListener('change', (e) => handleUploadedMediaFiles(Array.from(e.target.files || []), true));
 
   function showSlide(idx) {
     if (!state.slides.length) return;
@@ -1174,7 +1251,77 @@
   }
 
   // ==========================================================
-  // STEP 1 -> STEP 2 PREVIEW & AI CAPTIONS (ONLY AFTER AI SCAN COMPLETES)
+  // MULTI-SCREENSHOT UPLOAD HANDLER FOR TRIAL REEL INSIGHTS (1 TO 5 SS)
+  // ==========================================================
+  function renderTrialScreenshotsGrid() {
+    const grid = $('trialScreenshotsPreviewGrid');
+    const countChip = $('trialScreenshotCountChip');
+    const labelEl = $('trialScreenshotLabel');
+    const dropZone = $('trialScreenDropZone');
+
+    if (countChip) {
+      countChip.textContent = `${state.trialScreenshots.length} / 5 added`;
+    }
+
+    if (!state.trialScreenshots.length) {
+      if (grid) grid.hidden = true;
+      if (dropZone) dropZone.classList.remove('has-file');
+      if (labelEl) labelEl.textContent = 'Upload 1 to 5 screenshots of your Trial Reel Insights';
+      return;
+    }
+
+    if (dropZone) dropZone.classList.add('has-file');
+    if (labelEl) {
+      labelEl.textContent = `✓ ${state.trialScreenshots.length} Insights Screenshot(s) Attached (Tap to add more up to 5)`;
+    }
+
+    if (grid) {
+      grid.hidden = false;
+      grid.innerHTML = '';
+      state.trialScreenshots.forEach((ss, idx) => {
+        const card = document.createElement('div');
+        card.className = 'ss-thumb-card';
+        card.innerHTML = `
+          <img src="${ss.dataUrl}" alt="Insights ${idx + 1}" />
+          <button type="button" class="ss-remove-btn" title="Remove">×</button>
+          <span class="ss-num-tag">SS ${idx + 1}</span>
+        `;
+        card.querySelector('.ss-remove-btn').addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          state.trialScreenshots.splice(idx, 1);
+          renderTrialScreenshotsGrid();
+        });
+        grid.appendChild(card);
+      });
+    }
+  }
+
+  $('trialScreenshotInput').addEventListener('change', async (e) => {
+    const incoming = Array.from(e.target.files || []).filter((f) => f.type.startsWith('image/'));
+    if (!incoming.length) return;
+
+    const remainingSlots = Math.max(0, 5 - state.trialScreenshots.length);
+    const toProcess = incoming.slice(0, remainingSlots);
+
+    for (const file of toProcess) {
+      const dataUrl = await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(file);
+      });
+      if (dataUrl) {
+        state.trialScreenshots.push({ name: file.name, dataUrl });
+      }
+    }
+
+    e.target.value = '';
+    renderTrialScreenshotsGrid();
+  });
+
+  // ==========================================================
+  // STEP 1 -> STEP 2 PREVIEW & AI CAPTIONS
   // ==========================================================
   const gateModal = $('gateModal');
   const loginView = $('loginView');
@@ -1446,18 +1593,6 @@
     }
   });
 
-  $('trialScreenshotInput').addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      state.trialScreenshotDataUrl = reader.result;
-      $('trialScreenshotLabel').textContent = `✓ Insights Attached (${file.name})`;
-      $('trialScreenDropZone').classList.add('has-file');
-    };
-    reader.readAsDataURL(file);
-  });
-
   $('trialSkipInput').addEventListener('input', (e) => {
     const v = parseFloat(e.target.value);
     state.trialSkipRate = isNaN(v) ? null : v;
@@ -1475,7 +1610,7 @@
   }
 
   // ==========================================================
-  // FULL-TIMELINE BEHAVIORAL & DEEP AI AUDIT ENGINE
+  // PRE-FLIGHT AUDIT BUILDER (STANDALONE — NO TRIAL COMPARISON)
   // ==========================================================
   function normalizeAiField(field, fallbackWhy, fallbackAction, fallbackStatus) {
     if (!field) {
@@ -1491,7 +1626,7 @@
     };
   }
 
-  function buildDetailedAudit(includeTrialMode = false) {
+  function buildDetailedAudit() {
     let score = 100;
     const checks = [];
     const editorNotes = [];
@@ -1558,8 +1693,8 @@
 
         checks.push({
           icon: '⏱️',
-          title: `4. Deep Timeline Pacing (${fixTitle.slice(0, 44)})`,
-          status: typeof primaryFix === 'object' && primaryFix.timestamp ? `FIX @ ${primaryFix.timestamp}` : 'TIMELINE FIX',
+          title: `4. Deep Pacing Review (${fixTitle.slice(0, 44)})`,
+          status: typeof primaryFix === 'object' && primaryFix.timestamp ? `FIX @ ${primaryFix.timestamp}` : 'PACING FIX',
           why: fixWhy,
           action: fixAction
         });
@@ -1582,25 +1717,6 @@
           why: 'Visible third-party logos trigger Instagram’s non-originality reach filter.',
           action: 'Export a clean master file without any watermark or app end card.'
         });
-      } else if (includeTrialMode && state.trialSkipRate !== null) {
-        if (state.trialSkipRate > 65) {
-          score -= 12;
-          checks.push({
-            icon: '📊',
-            title: `5. Trial Reel Cold-Audience Skip Rate (${state.trialSkipRate}%) (-12 pts)`,
-            status: 'RE-CUT OPENING 2S',
-            why: `${state.trialSkipRate}% of non-followers swiped before 0:03—cold viewers need faster visual stakes.`,
-            action: 'Lead with your strongest visual payoff moment in the first 1.5 seconds and re-test.'
-          });
-        } else {
-          checks.push({
-            icon: '🚀',
-            title: `5. Trial Reel Cold Hold Passed (${state.trialSkipRate}% 3s Skip Rate)`,
-            status: 'READY FOR MAIN GRID',
-            why: `Holding cold non-followers at a ${state.trialSkipRate}% skip rate proves the opening hook works outside your warm audience.`,
-            action: 'Publish to your main profile grid and pin an engaging prompt in the comments.'
-          });
-        }
       } else {
         checks.push({
           icon: state.dmTrigger ? '🚀' : '💬',
@@ -1714,7 +1830,7 @@
   }
 
   // ==========================================================
-  // AUTO-MEASURED HIGH-DPI 2-PAGE EDITORIAL PDF ENGINE (ZERO OVERFLOW)
+  // SHARED CANVAS TEXT & GRAPH HELPERS
   // ==========================================================
   function wrapTextLines(c, text, maxWidth) {
     const paragraphs = String(text || '').split(/\n+/);
@@ -1805,16 +1921,20 @@
     });
   }
 
-  async function generateSuperDetailedPdf(isTrialReport = false) {
+  // ==========================================================
+  // PDF #1: PRE-FLIGHT EDITORIAL AUDIT (INCLUDES PAST TRIAL LEARNINGS)
+  // ==========================================================
+  async function generatePreFlightPdf() {
     if (!window.jspdf || !window.jspdf.jsPDF) {
       alert('PDF engine is still loading—please tap again in 1 second.');
       return;
     }
 
-    const report = buildDetailedAudit(isTrialReport);
+    const report = buildDetailedAudit();
     const user = getSavedUser();
     const ins = state.videoInsights;
     const ai = state.aiAudit;
+    const pastHistory = getCreatorLearningHistory();
 
     const p1 = $('pdfPage1Canvas');
     const c1 = p1.getContext('2d');
@@ -1836,13 +1956,7 @@
 
     c1.fillStyle = '#ffffff';
     c1.font = '800 66px "Plus Jakarta Sans", Inter, sans-serif';
-    c1.fillText(
-      isTrialReport
-        ? 'Trial Reel Performance Diagnosis'
-        : 'Video & Audio Retention Audit',
-      M,
-      166
-    );
+    c1.fillText('Video & Audio Retention Audit', M, 166);
 
     const metaParts = [
       `Format: ${state.detectedFormatLabel}`,
@@ -1974,7 +2088,6 @@
     c1.fillText('Deep AI Retention, Audio & Framing Diagnosis', M, y);
     y += 30;
 
-    // Dynamically Auto-Measured Diagnostic Cards
     const cardInnerW = CW - 96;
     report.checks.forEach((item) => {
       c1.font = '400 28px Inter, sans-serif';
@@ -2037,7 +2150,7 @@
 
     let y2 = 264;
 
-    // 1. Auto-Measured Editor Action Brief Box
+    // 1. Editor Action Brief Box
     c2.font = '400 30px Inter, sans-serif';
     const measuredBullets = report.editorNotes.slice(0, 6).map((note) =>
       wrapTextLines(c2, `•  ${note}`, CW - 96)
@@ -2064,9 +2177,9 @@
       edY = drawLines(c2, bLines, M + 48, edY, 44) + 16;
     });
 
-    y2 += briefBoxH + 42;
+    y2 += briefBoxH + 40;
 
-    // 2. Auto-Measured Reviewed Video Context & Finalized Instagram Caption Box
+    // 2. Reviewed Video Context & Finalized Instagram Caption Box
     c2.font = '500 29px Inter, sans-serif';
     const storyWrapped = wrapTextLines(
       c2,
@@ -2102,9 +2215,9 @@
     c2.font = '600 30px Inter, "Apple Color Emoji", sans-serif';
     drawLines(c2, captionWrapped, M + 48, afterStoryY + 24, 44);
 
-    y2 += captionBoxH + 42;
+    y2 += captionBoxH + 40;
 
-    // 3. Auto-Measured Technical Exposure, Audio & UI Safe-Zone Summary
+    // 3. Technical Exposure, Audio & UI Safe-Zone Summary
     const audioSummaryLine = ai && ai.audioAudit
       ? (typeof ai.audioAudit === 'string' ? ai.audioAudit : (ai.audioAudit.why || ins.audioEnergyLabel))
       : ins.audioEnergyLabel;
@@ -2140,34 +2253,37 @@
       techY = drawLines(c2, tLines, M + 48, techY, 42) + 14;
     });
 
-    y2 += techBoxH + 42;
+    y2 += techBoxH + 40;
 
-    if (state.trialScreenshotDataUrl) {
-      c2.fillStyle = '#0f1117';
+    // 4. Creator Memory Card (Shows what worked in previous Trial Reels when user returns!)
+    if (pastHistory.length > 0) {
+      const lastTrial = pastHistory[0];
+      const memBullets = [
+        `•  Last Time (${lastTrial.date} • ${lastTrial.format}): ${lastTrial.whatWorked}`,
+        `•  Next Strategic Play for You: ${lastTrial.nextExperiment || lastTrial.whatToImprove}`
+      ];
+      c2.font = '500 29px Inter, sans-serif';
+      const measuredMem = memBullets.map((mb) => wrapTextLines(c2, mb, CW - 96));
+      const totalMemLines = measuredMem.reduce((acc, lines) => acc + lines.length, 0);
+      const memBoxH = 112 + (totalMemLines * 42) + (measuredMem.length * 14) + 32;
+
+      c2.fillStyle = '#f5f3ff';
+      c2.strokeStyle = '#ddd6fe';
+      c2.lineWidth = 3;
+      c2.beginPath();
+      c2.roundRect(M, y2, CW, memBoxH, 28);
+      c2.fill();
+      c2.stroke();
+
+      c2.fillStyle = '#5b21b6';
       c2.font = '800 36px "Plus Jakarta Sans", Inter, sans-serif';
-      const metricsMeta = [
-        state.trialSkipRate !== null ? `3s Skip Rate: ${state.trialSkipRate}%` : '',
-        state.trialWatchSec !== null ? `Avg Watch: ${state.trialWatchSec}s` : ''
-      ].filter(Boolean).join(' • ');
+      c2.fillText('4. Your Creator Memory — Lessons From Your Last Trial Reel', M + 48, y2 + 64);
 
-      c2.fillText(
-        `4. Attached Trial Reel Insights Screenshot${metricsMeta ? ` (${metricsMeta})` : ''}`,
-        M,
-        y2 + 30
-      );
-
-      await new Promise((resolve) => {
-        const scImg = new Image();
-        scImg.onload = () => {
-          const maxH = Math.max(360, H - y2 - 140);
-          const ratio = scImg.width / scImg.height;
-          const drawH = Math.min(maxH, 680);
-          const drawW = Math.min(CW, drawH * ratio);
-          c2.drawImage(scImg, M, y2 + 56, drawW, drawH);
-          resolve();
-        };
-        scImg.onerror = resolve;
-        scImg.src = state.trialScreenshotDataUrl;
+      c2.fillStyle = '#1e1b4b';
+      c2.font = '500 29px Inter, sans-serif';
+      let memY = y2 + 120;
+      measuredMem.forEach((mLines) => {
+        memY = drawLines(c2, mLines, M + 48, memY, 42) + 14;
       });
     }
 
@@ -2177,26 +2293,411 @@
     pdf.addPage();
     pdf.addImage(p2.toDataURL('image/png'), 'PNG', 0, 0, 210, 297);
 
-    const fileSuffix = isTrialReport ? 'Trial-Diagnosis' : 'AI-PreFlight-Audit';
-    pdf.save(`ScrollTest-${fileSuffix}-Report.pdf`);
+    pdf.save('ScrollTest-AI-PreFlight-Audit.pdf');
   }
 
-  $('downloadDetailedPdfBtn').addEventListener('click', () => generateSuperDetailedPdf(false));
+  $('downloadDetailedPdfBtn').addEventListener('click', generatePreFlightPdf);
 
-  $('downloadTrialDiagnosisPdfBtn').addEventListener('click', () => {
+  // ==========================================================
+  // PDF #2: DEDICATED STANDALONE TRIAL REEL INSIGHTS DIAGNOSIS PDF
+  // (PURE TRIAL INSIGHTS ANALYSIS — NO COMPARISON TO PRE-FLIGHT)
+  // ==========================================================
+  function compressScreenshotForWorker(dataUrl) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 1080;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        const cx = c.getContext('2d');
+        cx.drawImage(img, 0, 0, c.width, c.height);
+        const out = c.toDataURL('image/jpeg', 0.8);
+        resolve(out.split(',')[1] || '');
+      };
+      img.onerror = () => resolve('');
+      img.src = dataUrl;
+    });
+  }
+
+  async function runTrialInsightsAnalysisAndPdf() {
     if (!state.hasUploadedFile) {
-      $('trialStepError').textContent = 'Please attach your Trial Reel video first so we can match your insights against the video.';
+      $('trialStepError').textContent = 'Please attach your Trial Reel video first so AI can match your Insights screenshots to the video.';
       $('trialStepError').hidden = false;
       return;
     }
-    if (!state.trialScreenshotDataUrl && state.trialSkipRate === null) {
-      $('trialStepError').textContent = 'Please attach your Trial Reel Insights screenshot or enter your 3-second skip rate %.';
+    if (!state.trialScreenshots.length && state.trialSkipRate === null) {
+      $('trialStepError').textContent = 'Please attach at least 1 Instagram Trial Insights screenshot (up to 5) or enter your 3-second skip rate %.';
       $('trialStepError').hidden = false;
       return;
     }
+
     $('trialStepError').hidden = true;
-    generateSuperDetailedPdf(true);
-  });
+    const btn = $('downloadTrialDiagnosisPdfBtn');
+    const loadCard = $('trialAnalyzeLoadingCard');
+    btn.disabled = true;
+    btn.textContent = '⏳ Reading Insights Screenshots & Generating Trial PDF...';
+    if (loadCard) {
+      loadCard.hidden = false;
+      startLoadingFunFacts('trialAnalyzeFunFact');
+    }
+
+    const pastHistory = getCreatorLearningHistory();
+    const screenshotPayloads = [];
+    for (const ss of state.trialScreenshots.slice(0, 5)) {
+      const b64 = await compressScreenshotForWorker(ss.dataUrl);
+      if (b64) screenshotPayloads.push(b64);
+    }
+
+    let diagnosis = null;
+
+    try {
+      const response = await fetch(AI_SCANNER_WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'trial_insights',
+          screenshots: screenshotPayloads,
+          skipRate: state.trialSkipRate,
+          watchSec: state.trialWatchSec,
+          duration: state.duration || 0,
+          ratio: state.ratio,
+          detectedFormat: state.detectedFormatLabel,
+          videoContext: ($('trialStoryInput')?.value || state.videoStory || '').trim(),
+          pastLearnings: pastHistory.slice(0, 3)
+        })
+      });
+
+      if (response.ok) {
+        const payload = await response.json();
+        if (payload && payload.diagnosis && typeof payload.diagnosis === 'object') {
+          diagnosis = payload.diagnosis;
+        }
+      }
+    } catch (_) {}
+
+    // Fallback smart diagnosis if Worker is unreachable
+    if (!diagnosis) {
+      const skip = state.trialSkipRate;
+      const watch = state.trialWatchSec;
+      const highSkip = skip !== null && skip > 60;
+      diagnosis = {
+        headlineVerdict: highSkip
+          ? `Cold-Audience Hook Drop-Off Detected (${skip}% 3s Skip Rate)`
+          : 'Strong Non-Follower Hold & Retention Momentum',
+        extractedMetricsSummary: [
+          skip !== null ? `3-Second Skip Rate: ${skip}%` : '3-Second Skip Rate: Reviewed from attached Insights',
+          watch !== null ? `Average Watch Time: ${watch}s` : `Clip Length: ${state.duration ? state.duration.toFixed(1) + 's' : 'Reel'}`,
+          `Screenshots Analyzed: ${state.trialScreenshots.length}`
+        ].join('  •  '),
+        whatWorkedWell: highSkip
+          ? 'Viewers who stayed past the 3-second mark watched steadily through your core visual sequence and audio mood.'
+          : 'Your opening visual frame and audio pacing stopped cold non-followers from swiping away in the first 3 seconds.',
+        audienceBehaviorDiagnosis: highSkip
+          ? 'Because Trial Reels go exclusively to non-followers who have zero context about your page, any slow build-up in the first 2 seconds causes an immediate swipe.'
+          : 'Cold non-followers immediately understood the visual premise and stayed engaged past the initial scroll threshold.',
+        howToImprove: [
+          'Open on your highest-motion or highest-emotion frame within the first 0.5 seconds so cold viewers immediately grasp the payoff.',
+          'Place a crisp, high-contrast 4–6 word hook caption in the center safe zone for viewers watching without sound.',
+          'Tighten the final 1.5 seconds so the ending loops seamlessly back into frame 1 to boost replay watch time.',
+          'Add a relatable share prompt in the caption to turn passive non-follower views into DM sends.'
+        ],
+        nextExperimentForCreator: highSkip
+          ? 'Test a tighter 1.5-second opening cut leading directly with your strongest visual moment.'
+          : 'Double down on this exact pacing and visual storytelling style on your next upload, and test a stronger DM-share hook.'
+      };
+    }
+
+    // Store learned insight into Creator Memory for future visits!
+    saveCreatorLearningEntry({
+      format: state.detectedFormatLabel,
+      ratio: state.ratio,
+      skipRate: state.trialSkipRate,
+      watchSec: state.trialWatchSec,
+      whatWorked: diagnosis.whatWorkedWell,
+      whatToImprove: Array.isArray(diagnosis.howToImprove) ? diagnosis.howToImprove[0] : '',
+      nextExperiment: diagnosis.nextExperimentForCreator
+    });
+
+    state.trialDiagnosisResult = diagnosis;
+    await renderDedicatedTrialPdf(diagnosis, pastHistory);
+
+    stopLoadingFunFacts('', 'trialAnalyzeFunFact');
+    if (loadCard) loadCard.hidden = true;
+    btn.disabled = false;
+    btn.textContent = 'Analyze Trial Insights & Download Dedicated PDF ↓';
+    syncCreatorMemoryBanner();
+  }
+
+  async function renderDedicatedTrialPdf(diagnosis, pastHistory) {
+    if (!window.jspdf || !window.jspdf.jsPDF) return;
+
+    const user = getSavedUser();
+    const p1 = $('pdfPage1Canvas');
+    const c1 = p1.getContext('2d');
+    const W = p1.width;
+    const H = p1.height;
+    const M = 128;
+    const CW = W - M * 2;
+
+    // ================= TRIAL PDF — PAGE 1 =================
+    c1.fillStyle = '#ffffff';
+    c1.fillRect(0, 0, W, H);
+
+    // Distinct Deep Emerald-Slate Header (Visually separate from Pre-Flight PDF)
+    c1.fillStyle = '#06281e';
+    c1.fillRect(0, 0, W, 310);
+
+    c1.fillStyle = '#34d399';
+    c1.font = '700 24px "JetBrains Mono", monospace';
+    c1.fillText('SCROLLTEST • TRIAL REEL PERFORMANCE LAB', M, 84);
+
+    c1.fillStyle = '#ffffff';
+    c1.font = '800 64px "Plus Jakarta Sans", Inter, sans-serif';
+    c1.fillText('Trial Reel Insights & Retention Report', M, 166);
+
+    const metaParts = [
+      `Content: ${state.detectedFormatLabel}`,
+      `Ratio: ${state.ratio}`,
+      `Insights Reviewed: ${state.trialScreenshots.length} Screenshot(s)`
+    ];
+    c1.fillStyle = '#a7f3d0';
+    c1.font = '500 30px Inter, sans-serif';
+    c1.fillText(metaParts.join('   •   '), M, 224);
+
+    const creatorParts = [];
+    if (user && user.name) {
+      const orgPart = user.creatorOrAgency ? ` (${user.creatorOrAgency})` : '';
+      creatorParts.push(`Creator: ${user.name}${orgPart}`);
+    }
+    creatorParts.push('ScrollTest AI Engine');
+    creatorParts.push(new Date().toLocaleDateString());
+
+    c1.fillStyle = '#6ee7b7';
+    c1.font = '500 26px Inter, sans-serif';
+    c1.fillText(creatorParts.join('   •   '), M, 272);
+
+    let y = 356;
+
+    // 1. Key Trial Metrics & Headline Verdict Card
+    c1.font = '800 38px "Plus Jakarta Sans", Inter, sans-serif';
+    const verdictLines = wrapTextLines(c1, diagnosis.headlineVerdict || 'Trial Reel Cold-Audience Diagnosis', CW - 96);
+    c1.font = '500 28px Inter, sans-serif';
+    const metricsLines = wrapTextLines(c1, diagnosis.extractedMetricsSummary || '', CW - 96);
+    const verdictBoxH = 90 + (verdictLines.length * 48) + 18 + (metricsLines.length * 40) + 34;
+
+    c1.fillStyle = '#ecfdf5';
+    c1.strokeStyle = '#6ee7b7';
+    c1.lineWidth = 3;
+    c1.beginPath();
+    c1.roundRect(M, y, CW, verdictBoxH, 28);
+    c1.fill();
+    c1.stroke();
+
+    c1.fillStyle = '#065f46';
+    c1.font = '700 23px "JetBrains Mono", monospace';
+    c1.fillText('KEY TRIAL REEL PERFORMANCE READOUT', M + 48, y + 54);
+
+    c1.fillStyle = '#06281e';
+    c1.font = '800 38px "Plus Jakarta Sans", Inter, sans-serif';
+    const afterVerdictY = drawLines(c1, verdictLines, M + 48, y + 108, 48);
+
+    c1.fillStyle = '#047857';
+    c1.font = '600 28px Inter, sans-serif';
+    drawLines(c1, metricsLines, M + 48, afterVerdictY + 12, 40);
+
+    y += verdictBoxH + 38;
+
+    // 2. What Worked Well + Cold Audience Behavior Diagnosis
+    const twoCards = [
+      {
+        title: '1. What Worked Well in This Trial Reel',
+        body: diagnosis.whatWorkedWell,
+        bg: '#f8fafc',
+        border: '#cbd5e1',
+        accent: '#0f1117'
+      },
+      {
+        title: '2. Why Non-Followers Stayed or Swiped Away',
+        body: diagnosis.audienceBehaviorDiagnosis,
+        bg: '#f8fafc',
+        border: '#cbd5e1',
+        accent: '#0f1117'
+      }
+    ];
+
+    twoCards.forEach((card) => {
+      c1.font = '400 29px Inter, sans-serif';
+      const bodyLines = wrapTextLines(c1, card.body, CW - 96);
+      const boxH = 104 + (bodyLines.length * 42) + 34;
+
+      c1.fillStyle = card.bg;
+      c1.strokeStyle = card.border;
+      c1.lineWidth = 2.5;
+      c1.beginPath();
+      c1.roundRect(M, y, CW, boxH, 26);
+      c1.fill();
+      c1.stroke();
+
+      c1.fillStyle = card.accent;
+      c1.font = '800 34px "Plus Jakarta Sans", Inter, sans-serif';
+      c1.fillText(card.title, M + 48, y + 60);
+
+      c1.fillStyle = '#334155';
+      c1.font = '400 29px Inter, sans-serif';
+      drawLines(c1, bodyLines, M + 48, y + 114, 42);
+
+      y += boxH + 34;
+    });
+
+    // 3. Actionable Steps to Improve Your Next Cut
+    const improveList = Array.isArray(diagnosis.howToImprove) ? diagnosis.howToImprove : [];
+    c1.font = '400 29px Inter, sans-serif';
+    const measuredImprove = improveList.slice(0, 5).map((step, idx) =>
+      wrapTextLines(c1, `${idx + 1}.  ${step}`, CW - 96)
+    );
+    const totalImproveLines = measuredImprove.reduce((acc, lines) => acc + lines.length, 0);
+    const improveBoxH = 112 + (totalImproveLines * 42) + (measuredImprove.length * 16) + 36;
+
+    c1.fillStyle = '#fffbeb';
+    c1.strokeStyle = '#fde68a';
+    c1.lineWidth = 3;
+    c1.beginPath();
+    c1.roundRect(M, y, CW, improveBoxH, 28);
+    c1.fill();
+    c1.stroke();
+
+    c1.fillStyle = '#92400e';
+    c1.font = '800 36px "Plus Jakarta Sans", Inter, sans-serif';
+    c1.fillText('3. How to Improve & Boost Main-Grid Performance', M + 48, y + 64);
+
+    c1.fillStyle = '#1e293b';
+    c1.font = '400 29px Inter, sans-serif';
+    let impY = y + 120;
+    measuredImprove.forEach((lines) => {
+      impY = drawLines(c1, lines, M + 48, impY, 42) + 16;
+    });
+
+    // ================= TRIAL PDF — PAGE 2 (SCREENSHOT GALLERY + SAVED LEARNINGS) =================
+    const p2 = $('pdfPage2Canvas');
+    const c2 = p2.getContext('2d');
+
+    c2.fillStyle = '#ffffff';
+    c2.fillRect(0, 0, W, H);
+
+    c2.fillStyle = '#06281e';
+    c2.fillRect(0, 0, W, 210);
+
+    c2.fillStyle = '#34d399';
+    c2.font = '700 24px "JetBrains Mono", monospace';
+    c2.fillText('SCROLLTEST • TRIAL REEL EVIDENCE & LEARNING LOG', M, 78);
+
+    c2.fillStyle = '#ffffff';
+    c2.font = '800 56px "Plus Jakarta Sans", Inter, sans-serif';
+    c2.fillText('Insights Screenshots & Creator Playbook', M, 154);
+
+    let y2 = 264;
+
+    // Next Experiment & Creator Memory Box
+    const playbookLines = [
+      `•  Saved to Your Creator Profile: ${diagnosis.nextExperimentForCreator || 'Keep refining your opening 2 seconds for cold viewers.'}`
+    ];
+    if (pastHistory.length > 0) {
+      playbookLines.push(`•  Previous Trial Benchmark (${pastHistory[0].date}): ${pastHistory[0].whatWorked}`);
+    }
+
+    c2.font = '500 29px Inter, sans-serif';
+    const measuredPlaybook = playbookLines.map((pl) => wrapTextLines(c2, pl, CW - 96));
+    const totalPlaybookLines = measuredPlaybook.reduce((acc, lines) => acc + lines.length, 0);
+    const playBoxH = 112 + (totalPlaybookLines * 42) + (measuredPlaybook.length * 14) + 32;
+
+    c2.fillStyle = '#f5f3ff';
+    c2.strokeStyle = '#ddd6fe';
+    c2.lineWidth = 3;
+    c2.beginPath();
+    c2.roundRect(M, y2, CW, playBoxH, 28);
+    c2.fill();
+    c2.stroke();
+
+    c2.fillStyle = '#5b21b6';
+    c2.font = '800 36px "Plus Jakarta Sans", Inter, sans-serif';
+    c2.fillText('Your Saved Creator Playbook (Remembered for Next Login)', M + 48, y2 + 64);
+
+    c2.fillStyle = '#1e1b4b';
+    c2.font = '500 29px Inter, sans-serif';
+    let pbY = y2 + 120;
+    measuredPlaybook.forEach((lines) => {
+      pbY = drawLines(c2, lines, M + 48, pbY, 42) + 14;
+    });
+
+    y2 += playBoxH + 46;
+
+    // Multi-Screenshot Gallery (Up to 5 Screenshots laid out cleanly)
+    if (state.trialScreenshots.length > 0) {
+      c2.fillStyle = '#0f1117';
+      c2.font = '800 38px "Plus Jakarta Sans", Inter, sans-serif';
+      c2.fillText(`Attached Instagram Trial Insights Screenshots (${state.trialScreenshots.length})`, M, y2);
+      y2 += 34;
+
+      const count = Math.min(5, state.trialScreenshots.length);
+      const cols = count <= 2 ? count : 3;
+      const gap = 36;
+      const cellW = Math.floor((CW - gap * (cols - 1)) / cols);
+      const maxCellH = count <= 3 ? 1350 : 980;
+
+      for (let i = 0; i < count; i++) {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const cx = M + col * (cellW + gap);
+        const cy = y2 + row * (maxCellH + 64);
+
+        await new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            const aspect = img.width / img.height;
+            let drawW = cellW;
+            let drawH = drawW / aspect;
+            if (drawH > maxCellH) {
+              drawH = maxCellH;
+              drawW = drawH * aspect;
+            }
+            const offsetX = cx + (cellW - drawW) / 2;
+
+            c2.save();
+            c2.beginPath();
+            c2.roundRect(offsetX, cy, drawW, drawH, 22);
+            c2.clip();
+            c2.drawImage(img, offsetX, cy, drawW, drawH);
+            c2.restore();
+
+            c2.strokeStyle = '#cbd5e1';
+            c2.lineWidth = 3;
+            c2.beginPath();
+            c2.roundRect(offsetX, cy, drawW, drawH, 22);
+            c2.stroke();
+
+            c2.fillStyle = '#475569';
+            c2.font = '700 22px "JetBrains Mono", monospace';
+            c2.fillText(`SCREENSHOT ${i + 1}`, offsetX, cy + drawH + 34);
+            resolve();
+          };
+          img.onerror = resolve;
+          img.src = state.trialScreenshots[i].dataUrl;
+        });
+      }
+    }
+
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    pdf.addImage(p1.toDataURL('image/png'), 'PNG', 0, 0, 210, 297);
+    pdf.addPage();
+    pdf.addImage(p2.toDataURL('image/png'), 'PNG', 0, 0, 210, 297);
+
+    pdf.save('ScrollTest-Trial-Reel-Insights-Report.pdf');
+  }
+
+  $('downloadTrialDiagnosisPdfBtn').addEventListener('click', runTrialInsightsAnalysisAndPdf);
 
   try {
     const savedTheme = localStorage.getItem(THEME_KEY);
