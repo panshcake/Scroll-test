@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ScrollTest — Instagram Retention & Safe-Zone Simulator</title>
+  <title>ScrollTest — AI Instagram Retention &amp; Safe-Zone Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
@@ -18,7 +18,7 @@
         <span class="brand-badge">ST</span>
         <span>
           <span class="brand-title">ScrollTest</span>
-          <span class="brand-sub">AI Retention &amp; Safe-Zone Simulator</span>
+          <span class="brand-sub">AI Retention &amp; Safe-Zone Studio</span>
         </span>
       </button>
 
@@ -27,7 +27,7 @@
         <div class="step-line"></div>
         <div class="step-item" id="navStep2"><span class="step-num">2</span>Preview &amp; Captions</div>
         <div class="step-line"></div>
-        <div class="step-item" id="navStep3"><span class="step-num">3</span>AI Score</div>
+        <div class="step-item" id="navStep3"><span class="step-num">3</span>AI Report</div>
         <div class="step-line"></div>
         <div class="step-item" id="navStep4"><span class="step-num">4</span>Trial Insights</div>
       </nav>
@@ -47,9 +47,9 @@
     <!-- PRE-STEP: MODE CHOOSER -->
     <section id="viewPreStep" class="center-container">
       <div class="hero-header">
-        <span class="eyebrow-tag">PRE-FLIGHT INSTAGRAM SIMULATOR</span>
+        <span class="eyebrow-tag">AI PRE-FLIGHT INSTAGRAM STUDIO</span>
         <h1>Audit Your Reel Before You Post It</h1>
-        <p class="hero-sub">Drop your video or carousel—our AI watches the frames, listens to the audio track, checks Instagram UI safe zones, and drafts ready-to-post captions.</p>
+        <p class="hero-sub">Just drop your video or carousel—our AI automatically detects your format, ratio, audio mood, UI safe zones, and writes custom captions.</p>
       </div>
 
       <div class="mode-grid">
@@ -57,7 +57,7 @@
           <span class="mode-icon">🎬</span>
           <span class="mode-pill">RECOMMENDED</span>
           <h2>Full AI Pre-Flight Check</h2>
-          <p>Upload your video (any size—4K supported), preview it inside a live Instagram UI frame, edit AI-generated captions, and download a 2-page PDF editor brief.</p>
+          <p>Drop your video or photos, preview inside a live Instagram UI frame, refine your AI-crafted captions, and download an editorial 2-page PDF brief.</p>
           <span class="mode-cta">Start Pre-Flight Test →</span>
         </button>
 
@@ -71,14 +71,14 @@
       </div>
     </section>
 
-    <!-- STEP 1: ZERO-FRICTION UPLOAD & FORMAT -->
+    <!-- STEP 1: ZERO-FRICTION UPLOAD (AI AUTO-DETECTS FORMAT & RATIO) -->
     <section id="viewStep1" hidden>
       <div class="step-card">
         <div class="step-card-header">
           <div>
             <span class="eyebrow-tag">STEP 1 OF 4</span>
-            <h2>Upload Your Video or Carousel</h2>
-            <p>No need to type out a script or description—AI automatically detects your story, audio hook, and framing.</p>
+            <h2>Drop Your Video or Carousel</h2>
+            <p>AI automatically detects your content style, aspect ratio, audio mood, and hook pacing—no manual setup needed.</p>
           </div>
           <button type="button" class="ghost-btn" id="backToPreStepBtn">← Modes</button>
         </div>
@@ -89,56 +89,24 @@
             <span class="drop-icon">📁</span>
             <span class="drop-copy">
               <strong id="uploadTitleText">Drop your Reel (.mp4 / .mov) or up to 20 photos</strong>
-              <span id="uploadSubText">Supports 4K/HD files of any size • Large files auto-compress for AI scan while keeping HD preview</span>
+              <span id="uploadSubText">AI auto-detects aspect ratio, genre, audio track &amp; safe zones</span>
             </span>
           </label>
           <input type="file" id="mediaInput" accept="video/*,image/*" multiple hidden />
 
-          <div class="scan-pill" id="liveScanPill" hidden>
-            <span class="pulse-dot"></span>
-            <span id="liveScanText">Initializing AI scan...</span>
-          </div>
-        </div>
-
-        <div class="field-block">
-          <label class="block-label">Content Format</label>
-          <div class="pill-grid" id="formatPills">
-            <button type="button" class="select-pill active" data-format="talking-head">Talking / Tips</button>
-            <button type="button" class="select-pill" data-format="comedy">Comedy / Skit</button>
-            <button type="button" class="select-pill" data-format="cinematic">Aesthetic / Cinematic</button>
-            <button type="button" class="select-pill" data-format="meme-trend">Meme / Trend</button>
-            <button type="button" class="select-pill" data-format="transformation">Before &amp; After</button>
-            <button type="button" class="select-pill" data-format="product">Product / Local Spot</button>
-            <button type="button" class="select-pill" data-format="carousel">Photo Carousel</button>
-          </div>
-
-          <div class="sub-box" id="trendContextBox" hidden>
-            <label class="sub-label" for="trendLinkInput">Optional Trend Audio / Reference Link</label>
-            <input type="url" id="trendLinkInput" class="studio-input" placeholder="https://www.instagram.com/reels/audio/..." />
-          </div>
-        </div>
-
-        <div class="field-block">
-          <div class="label-row">
-            <label class="block-label">Aspect Ratio</label>
-            <span class="hint-chip" id="ratioDimensionHint">9:16 Full Screen (Reels)</span>
-          </div>
-          <div class="pill-grid" id="ratioPills">
-            <button type="button" class="ratio-pill active" data-ratio="9:16">9:16 Reels</button>
-            <button type="button" class="ratio-pill" data-ratio="4:5">4:5 Feed</button>
-            <button type="button" class="ratio-pill" data-ratio="3:4">3:4 Grid</button>
-            <button type="button" class="ratio-pill" data-ratio="1:1">1:1 Square</button>
-            <button type="button" class="ratio-pill" data-ratio="16:9">16:9 Wide</button>
+          <!-- SLEEK LOADING / STATUS CARD WITH FUN FACTS & JOKES -->
+          <div class="scan-card" id="liveScanPill" hidden>
+            <div class="scan-card-top">
+              <span class="pulse-dot" id="liveScanDot"></span>
+              <strong id="liveScanText">AI Director is watching your frames &amp; listening to the track...</strong>
+            </div>
+            <p class="scan-fun-fact" id="liveScanFunFact">🎬 Fun fact: Viewers decide whether to keep watching a Reel in 1.3 seconds—faster than it takes to blink twice.</p>
           </div>
         </div>
 
         <div class="field-block">
           <label class="block-label">Quick Export Checks</label>
           <div class="toggle-stack">
-            <label class="toggle-row">
-              <input type="checkbox" id="textlessToggle" />
-              <span>Intentionally textless / no on-screen captions</span>
-            </label>
             <label class="toggle-row">
               <input type="checkbox" id="cleanExportToggle" checked />
               <span>Clean master export (no TikTok / CapCut watermarks)</span>
@@ -160,7 +128,7 @@
       </div>
     </section>
 
-    <!-- STEP 2: INTERACTIVE PHONE PREVIEW + POST-LOGIN AI SUMMARY & CAPTION STUDIO -->
+    <!-- STEP 2: INTERACTIVE PHONE PREVIEW + POST-LOGIN AI SUMMARY & DYNAMIC CAPTION STUDIO -->
     <section id="viewStep2" hidden>
       <div class="preview-layout">
         <!-- Left Phone Stage -->
@@ -214,9 +182,9 @@
           <div class="step-card">
             <div class="step-card-header">
               <div>
-                <span class="eyebrow-tag">STEP 2 OF 4 • INTERACTIVE AUDIT</span>
+                <span class="eyebrow-tag" id="step2DetectedTag">STEP 2 OF 4 • AI DETECTED</span>
                 <h2>Safe-Zone &amp; AI Caption Studio</h2>
-                <p>Test how your Reel looks under Instagram's UI, then review &amp; edit what the AI detected.</p>
+                <p>Edit what the AI detected about your video to regenerate tailored captions instantly.</p>
               </div>
             </div>
 
@@ -244,49 +212,53 @@
               </button>
             </div>
 
-            <!-- POST-LOGIN + POST-UPLOAD AI VIDEO SUMMARY & CAPTION EDITOR -->
+            <!-- POST-LOGIN + POST-UPLOAD AI VIDEO SUMMARY & DYNAMIC CAPTION STUDIO -->
             <div class="ai-studio-box" id="aiReviewStudioBox" hidden>
               <div class="ai-studio-head">
-                <span class="ai-badge" id="aiStudioStatusBadge">🤖 AI DETECTED CONTEXT &amp; CAPTIONS</span>
-                <button type="button" class="mini-action-btn" id="regenerateCaptionsBtn" hidden>↻ Refresh</button>
-              </div>
-
-              <div class="field-block compact-block">
-                <label class="sub-label" for="aiDetectedStoryInput">
-                  What ScrollTest Detected in Your Video (Review &amp; Edit Anytime)
-                </label>
-                <textarea id="aiDetectedStoryInput" class="studio-textarea" rows="3" placeholder="Analyzing your video frames and audio..."></textarea>
+                <span class="ai-badge" id="aiStudioStatusBadge">✨ AI DETECTED CONTEXT &amp; CAPTIONS</span>
               </div>
 
               <div class="field-block compact-block">
                 <div class="label-row">
-                  <label class="sub-label" for="editableCaptionBox">AI-Crafted Instagram Captions (Tap a draft to load &amp; edit)</label>
+                  <label class="sub-label" for="aiDetectedStoryInput">
+                    1. Video Context &amp; Direction (Edit to customize captions)
+                  </label>
+                </div>
+                <textarea id="aiDetectedStoryInput" class="studio-textarea" rows="3" placeholder="AI is watching your video and drafting your video summary..."></textarea>
+                <button type="button" class="update-captions-btn" id="updateCaptionsFromEditBtn">
+                  ✨ Update Captions Based on My Edit
+                </button>
+              </div>
+
+              <div class="field-block compact-block">
+                <div class="label-row">
+                  <label class="sub-label" for="editableCaptionBox">2. AI-Crafted Instagram Captions (Tap a draft)</label>
                   <button type="button" class="copy-chip-btn" id="copyCaptionBtn">Copy Caption</button>
                 </div>
 
                 <div class="caption-draft-pills" id="captionDraftPills"></div>
 
-                <textarea id="editableCaptionBox" class="studio-textarea" rows="4" placeholder="Your AI-generated Instagram caption will appear here for editing..."></textarea>
+                <textarea id="editableCaptionBox" class="studio-textarea" rows="4" placeholder="Your AI-generated Instagram caption will appear here..."></textarea>
               </div>
             </div>
 
             <div class="step-footer split">
               <button type="button" class="ghost-btn" id="backToSetupBtn">← Back</button>
-              <button type="button" class="primary-btn" id="goToScoreBtn">View Full AI Score &amp; PDF →</button>
+              <button type="button" class="primary-btn" id="goToScoreBtn">View Full AI Report &amp; PDF →</button>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- STEP 3: FINAL SCORE & 2-PAGE PDF -->
+    <!-- STEP 3: FINAL SCORE & HIGH-DPI EDITORIAL 2-PAGE PDF -->
     <section id="viewStep3" hidden>
       <div class="step-card narrow-card">
         <div class="step-card-header">
           <div>
             <span class="eyebrow-tag">STEP 3 OF 4 • AUDIT COMPLETE</span>
             <h2>Pre-Flight Retention Score</h2>
-            <p>Download your 2-page PDF with timestamped editor fixes and your finalized caption.</p>
+            <p>Download your high-definition 2-page editorial report with scene-by-scene AI diagnostics, timestamped editor cuts, and your finalized caption.</p>
           </div>
           <button type="button" class="ghost-btn" id="backToPreviewBtn">← Preview</button>
         </div>
@@ -298,12 +270,12 @@
           </div>
           <div class="score-meta">
             <span class="status-pill" id="finalScoreBadge">AI Video &amp; Audio Verified</span>
-            <p id="finalScoreSummaryText">Your video frames, audio pacing, safe zones, and finalized caption have been compiled into a 2-page PDF report.</p>
+            <p id="finalScoreSummaryText">Your video frames, audio pacing, safe zones, and finalized caption have been compiled into a print-grade 2-page PDF report.</p>
           </div>
         </div>
 
         <button type="button" class="primary-btn full-width" id="downloadDetailedPdfBtn">
-          Download 2-Page AI Audit &amp; Editor Brief (PDF) ↓
+          Download 2-Page AI Editorial Audit (PDF) ↓
         </button>
 
         <div class="divider-line"></div>
@@ -467,10 +439,10 @@
     </div>
   </div>
 
-  <!-- Hidden Offscreen Canvases -->
+  <!-- Hidden Offscreen Canvases (High-DPI 2480x3508 A4 for crisp PDF text) -->
   <canvas id="analysisCanvas" width="360" height="640" hidden></canvas>
-  <canvas id="pdfPage1Canvas" width="1240" height="1754" hidden></canvas>
-  <canvas id="pdfPage2Canvas" width="1240" height="1754" hidden></canvas>
+  <canvas id="pdfPage1Canvas" width="2480" height="3508" hidden></canvas>
+  <canvas id="pdfPage2Canvas" width="2480" height="3508" hidden></canvas>
 
   <script src="app.js"></script>
 </body>
