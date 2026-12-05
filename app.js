@@ -2,6 +2,7 @@
   const THEME_KEY = 'scrolltest_theme_v4';
   const USER_AUTH_KEY = 'scrolltest_local_user_v1';
   const FORMSPREE_URL = 'https://formspree.io/f/xgaywlyb';
+  const AI_WORKER_URL = 'https://scrolltest-scanner.mishransh300.workers.dev';
 
   const FORMAT_LABELS = {
     'talking-head': 'Talking / Tips',
@@ -28,20 +29,26 @@
     hasUploadedFile: false,
     mediaType: 'none',
     fileName: '',
+    lastUploadedFile: null,
     slides: [],
     currentSlide: 0,
     resolution: '',
     duration: 0,
 
+    // AI Multimodal Scan State (Cloudflare Worker + Gemini)
+    aiScanStatus: 'idle', // 'idle' | 'scanning' | 'done' | 'error'
+    aiAuditResult: null,
+    aiErrorMessage: '',
+
     // Full-timeline multi-point video + UI zone + audio analysis
     videoInsights: {
-      hookDelta: null,              // 0.12s -> 1.0s visual pattern interrupt
-      midRetentionDelta: null,      // Average pacing across 20%–80%
-      timelineCurve: [],            // Array of { label, timeSec, score } across full video
-      dropOffTimestamp: null,       // Exact second where pacing dips lowest
-      lowestSegmentMotion: null,    // Motion score at that slowest segment
-      payoffPeakScore: null,        // Highest visual spike in second half (50%–90%)
-      payoffTimestamp: null,        // Exact second of strongest late visual climax
+      hookDelta: null,
+      midRetentionDelta: null,
+      timelineCurve: [],
+      dropOffTimestamp: null,
+      lowestSegmentMotion: null,
+      payoffPeakScore: null,
+      payoffTimestamp: null,
       motionScore: null,
       pacingLabel: 'Not scanned yet',
       lightingLabel: 'Balanced lighting',
@@ -102,6 +109,112 @@
   });
 
   // ==========================================================
+  // AI VIDEO & AUDIO SCANNER (CLOUDFLARE WORKER RELAY)
+  // ==========================================================
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = String(reader.result || '');
+        const base64 = result.includes(',') ? result.split(',')[1] : result;
+        resolve(base64);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function runAiMediaAudit(file) {
+    if (!file) return;
+    const scanBar = $('liveScanPill');
+    const scanText = $('liveScanText');
+
+    // Keep browser Base64 conversion smooth on mobile devices
+    if (file.size > 25 * 1024 * 1024) {
+      state.aiScanStatus = 'error';
+      state.aiErrorMessage = 'File over 25 MB — using local timeline & pixel telemetry.';
+      if (scanBar && scanText) {
+        scanBar.hidden = false;
+        scanText.textContent = '✓ Local Timeline Scanned (compress under 25 MB for deep AI audio/video review)';
+      }
+      return;
+    }
+
+    state.aiScanStatus = 'scanning';
+    state.aiAuditResult = null;
+    state.aiErrorMessage = '';
+
+    if (scanBar && scanText) {
+      scanBar.hidden = false;
+      scanText.textContent = '🤖 AI watching video frames & listening to audio track...';
+    }
+
+    try {
+      const base64Media = await fileToBase64(file);
+      const trendContextParts = [
+        FORMAT_LABELS[state.format] || state.format,
+        state.trendNotes ? `Notes: ${state.trendNotes}` : '',
+        state.trendLink ? `Reference: ${state.trendLink}` : '',
+        state.videoStory ? `Story/Context: ${state.videoStory}` : '',
+        state.textless ? 'Creator marked as aesthetic/no-text cut' : '',
+        state.dmTrigger ? 'Built as a DM-shareable punchline' : ''
+      ].filter(Boolean).join(' | ');
+
+      const response = await fetch(AI_WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          base64Media,
+          mimeType: file.type || (state.mediaType === 'video' ? 'video/mp4' : 'image/jpeg'),
+          formatType: `${FORMAT_LABELS[state.format] || state.format} (${state.ratio})`,
+          trendContext: trendContextParts
+        })
+      });
+
+      const data = await response.json();
+      if (!response.ok || data.error) {
+        throw new Error(data.error || 'AI scan failed');
+      }
+
+      state.aiAuditResult = data;
+      state.aiScanStatus = 'done';
+
+      if (scanBar && scanText) {
+        scanBar.hidden = false;
+        scanText.textContent = `✓ AI Video & Audio Scan Complete • Score: ${data.overallScore}/100`;
+      }
+
+      // If user is already on Step 3, refresh score immediately
+      if (!$('viewStep3').hidden) {
+        refreshStep3ScoreDisplay();
+      }
+    } catch (err) {
+      state.aiScanStatus = 'error';
+      state.aiErrorMessage = err.message || 'AI relay unavailable';
+      if (scanBar && scanText) {
+        scanBar.hidden = false;
+        scanText.textContent = `✓ Local Timeline Scanned (AI fallback active)`;
+      }
+    }
+  }
+
+  function refreshStep3ScoreDisplay() {
+    const report = buildDetailedAudit(false);
+    $('finalScoreValue').textContent = report.score;
+    const badge = $('finalScoreBadge');
+    if (state.aiScanStatus === 'scanning') {
+      badge.textContent = 'AI Still Scanning Audio/Video...';
+      badge.className = 'status-pill warn';
+    } else if (report.score >= 80) {
+      badge.textContent = state.aiAuditResult ? 'AI + Timeline Verified Strong' : 'Strong Full-Video Retention';
+      badge.className = 'status-pill';
+    } else {
+      badge.textContent = 'High-Impact Tweaks Found';
+      badge.className = 'status-pill warn';
+    }
+  }
+
+  // ==========================================================
   // VIEW ROUTER
   // ==========================================================
   function showView(viewId) {
@@ -131,16 +244,7 @@
     }
 
     if (viewId === 'viewStep3') {
-      const report = buildDetailedAudit(false);
-      $('finalScoreValue').textContent = report.score;
-      const badge = $('finalScoreBadge');
-      if (report.score >= 80) {
-        badge.textContent = 'Strong Full-Video Retention';
-        badge.className = 'status-pill';
-      } else {
-        badge.textContent = 'High-Impact Tweaks Found';
-        badge.className = 'status-pill warn';
-      }
+      refreshStep3ScoreDisplay();
     }
 
     if (viewId === 'viewStep4') {
@@ -148,8 +252,7 @@
       $('step4BadgeTag').textContent = state.entryMode === 'trial-direct'
         ? 'TRIAL INSIGHTS MODE'
         : 'STEP 4 OF 4 • FINAL STEP';
-      if (state.videoStory && $('trialStoryInput') && !$('trialStoryInput').value.trim()) {
-        $('trialStoryInput').value = state.videoStory;
+      if (state.videoStory && $('trialStoryInput') && !$('trialStoryInput').value.trim()) {$('trialStoryInput').value = state.videoStory;
       }
     }
   }
@@ -183,1304 +286,4 @@
   // STEP 1 CONTROLS
   // ==========================================================
   document.querySelectorAll('#formatPills .select-pill').forEach((pill) => {
-    pill.addEventListener('click', () => {
-      document.querySelectorAll('#formatPills .select-pill').forEach((p) => p.classList.remove('active'));
-      pill.classList.add('active');
-      state.format = pill.dataset.format;
-
-      if ($('trendContextBox')) {
-        $('trendContextBox').hidden = state.format !== 'meme-trend';
-      }
-
-      if (state.format === 'cinematic') {
-        state.textless = true;
-        $('textlessToggle').checked = true;
-      }
-      if (state.format === 'carousel' && state.ratio === '9:16') {
-        setRatio('4:5');
-      }
-    });
-  });
-
-  if ($('trendNotesInput')) {
-    $('trendNotesInput').addEventListener('input', (e) => { state.trendNotes = e.target.value; });
-  }
-  if ($('trendLinkInput')) {
-    $('trendLinkInput').addEventListener('input', (e) => { state.trendLink = e.target.value; });
-  }
-  if ($('videoStoryInput')) {
-    $('videoStoryInput').addEventListener('input', (e) => { state.videoStory = e.target.value; });
-  }
-
-  function setRatio(ratio) {
-    state.ratio = ratio;
-    document.querySelectorAll('#ratioPills .ratio-pill').forEach((p) => {
-      p.classList.toggle('active', p.dataset.ratio === ratio);
-    });
-    const spec = RATIO_SPECS[ratio] || RATIO_SPECS['9:16'];
-    deviceShell.className = 'device-shell ' + spec.cls;
-    $('ratioDimensionHint').textContent = spec.label;
-
-    if ((ratio === '4:5' || ratio === '1:1') && state.overlayMode === 'safe') {
-      $('gridCropGuide').hidden = false;
-    } else if (state.overlayMode !== 'grid') {
-      $('gridCropGuide').hidden = true;
-    }
-  }
-
-  document.querySelectorAll('#ratioPills .ratio-pill').forEach((pill) => {
-    pill.addEventListener('click', () => setRatio(pill.dataset.ratio));
-  });
-
-  function renderSelectedTags() {
-    if ($('tagCounterText')) {
-      $('tagCounterText').textContent = `${state.tags.length} selected`;
-    }
-    document.querySelectorAll('#builtinTagCloud .tag-chip').forEach((chip) => {
-      chip.classList.toggle('active', state.tags.includes(chip.dataset.tag));
-    });
-
-    const bar = $('selectedTagsBar');
-    if (!bar) return;
-    bar.innerHTML = state.tags.map((t) => `
-      <span class="active-tag-pill">
-        #${t.replace(/\s+/g, '')}
-        <button type="button" data-remove-tag="${t}" aria-label="Remove tag">&times;</button>
-      </span>
-    `).join('');
-
-    bar.querySelectorAll('button[data-remove-tag]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.tags = state.tags.filter((x) => x !== btn.dataset.removeTag);
-        renderSelectedTags();
-      });
-    });
-  }
-
-  document.querySelectorAll('#builtinTagCloud .tag-chip').forEach((chip) => {
-    chip.addEventListener('click', () => {
-      const tag = chip.dataset.tag;
-      if (state.tags.includes(tag)) {
-        state.tags = state.tags.filter((t) => t !== tag);
-      } else if (state.tags.length < 5) {
-        state.tags.push(tag);
-      }
-      renderSelectedTags();
-    });
-  });
-
-  function addCustomTag() {
-    if (!$('customTagInput')) return;
-    const raw = $('customTagInput').value.trim().replace(/^#/, '');
-    if (!raw) return;
-    if (!state.tags.includes(raw) && state.tags.length < 5) {
-      state.tags.push(raw);
-      renderSelectedTags();
-    }
-    $('customTagInput').value = '';
-  }
-
-  if ($('addCustomTagBtn')) {
-    $('addCustomTagBtn').addEventListener('click', addCustomTag);
-  }
-  if ($('customTagInput')) {
-    $('customTagInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        addCustomTag();
-      }
-    });
-  }
-
-  $('textlessToggle').addEventListener('change', (e) => { state.textless = e.target.checked; });
-  $('cleanExportToggle').addEventListener('change', (e) => { state.cleanExport = e.target.checked; });
-  $('dmTriggerToggle').addEventListener('change', (e) => { state.dmTrigger = e.target.checked; });
-
-  // ==========================================================
-  // FULL-TIMELINE VIDEO RETENTION, PAYOFF, UI COLLISION & AUDIO ENGINE
-  // ==========================================================
-  function detectClosestRatio(w, h) {
-    const r = w / h;
-    const targets = [
-      { key: '9:16', val: 9 / 16 },
-      { key: '3:4', val: 3 / 4 },
-      { key: '4:5', val: 4 / 5 },
-      { key: '1:1', val: 1 },
-      { key: '16:9', val: 16 / 9 },
-      { key: '1.91:1', val: 1.91 }
-    ];
-    let best = targets[0];
-    let minDiff = Math.abs(r - best.val);
-    targets.forEach((t) => {
-      const diff = Math.abs(r - t.val);
-      if (diff < minDiff) {
-        minDiff = diff;
-        best = t;
-      }
-    });
-    return best.key;
-  }
-
-  function inspectFramePixels(imgData) {
-    const w = analysisCanvas.width;
-    const h = analysisCanvas.height;
-    let lumaSum = 0;
-    let rSum = 0;
-    let bSum = 0;
-    let centerTextEdges = 0;
-    let uiZoneEdges = 0;
-    let pixelCount = 0;
-
-    for (let y = 1; y < h - 1; y += 2) {
-      for (let x = 1; x < w - 1; x += 2) {
-        const idx = (y * w + x) * 4;
-        const r = imgData[idx];
-        const g = imgData[idx + 1];
-        const b = imgData[idx + 2];
-        const luma = 0.299 * r + 0.587 * g + 0.114 * b;
-        lumaSum += luma;
-        rSum += r;
-        bSum += b;
-        pixelCount++;
-
-        const rightIdx = idx + 8;
-        const lumaRight = 0.299 * imgData[rightIdx] + 0.587 * imgData[rightIdx + 1] + 0.114 * imgData[rightIdx + 2];
-        const edgeStrength = Math.abs(luma - lumaRight);
-
-        // Safe reading zone (middle 20% to 70% height)
-        if (y > h * 0.20 && y < h * 0.70 && x > w * 0.10 && x < w * 0.84 && edgeStrength > 92) {
-          centerTextEdges++;
-        }
-
-        // Danger UI zone (bottom 28% caption bar OR right 16% button column)
-        if ((y >= h * 0.72 || x >= w * 0.84) && edgeStrength > 95) {
-          uiZoneEdges++;
-        }
-      }
-    }
-
-    const avgLuma = lumaSum / Math.max(1, pixelCount);
-    const lightingLabel = avgLuma < 72
-      ? 'Dark / moody low-key exposure'
-      : avgLuma > 175
-        ? 'Bright / high-key daylight exposure'
-        : 'Balanced mid-tone exposure';
-
-    const warmthDiff = (rSum - bSum) / Math.max(1, pixelCount);
-    const warmthLabel = warmthDiff > 16
-      ? 'Warm golden/indoor color grade'
-      : warmthDiff < -14
-        ? 'Cool blue/night color grade'
-        : 'True-to-life neutral color balance';
-
-    return {
-      avgLuma,
-      lightingLabel,
-      warmthLabel,
-      onScreenTextDetected: centerTextEdges > 360,
-      uiCollisionRisk: uiZoneEdges > 330
-    };
-  }
-
-  function computeFrameDiff(dataA, dataB) {
-    let diff = 0;
-    let samples = 0;
-    for (let i = 0; i < dataA.length; i += 16) {
-      diff += Math.abs(dataA[i] - dataB[i]) + Math.abs(dataA[i + 1] - dataB[i + 1]) + Math.abs(dataA[i + 2] - dataB[i + 2]);
-      samples += 3;
-    }
-    return Math.min(100, Math.round((diff / Math.max(1, samples)) * 2.5));
-  }
-
-  async function inspectFullAudioTrack(file) {
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      const slice = file.slice(0, 15 * 1024 * 1024);
-      const arrayBuf = await slice.arrayBuffer();
-      const audioCtx = new AudioCtx();
-      const audioBuf = await audioCtx.decodeAudioData(arrayBuf);
-      const channel = audioBuf.getChannelData(0);
-
-      const halfLen = Math.floor(channel.length / 2);
-      let firstHalfRms = 0;
-      let secondHalfRms = 0;
-      let dynamicPeaks = 0;
-
-      const step = Math.max(1, Math.floor(channel.length / 6000));
-      let count1 = 0;
-      let count2 = 0;
-
-      for (let i = 0; i < channel.length; i += step) {
-        const amp = Math.abs(channel[i]);
-        if (i < halfLen) {
-          firstHalfRms += amp * amp;
-          count1++;
-        } else {
-          secondHalfRms += amp * amp;
-          count2++;
-        }
-        if (amp > 0.22) dynamicPeaks++;
-      }
-
-      const rms1 = Math.sqrt(firstHalfRms / Math.max(1, count1));
-      const rms2 = Math.sqrt(secondHalfRms / Math.max(1, count2));
-      const totalRms = (rms1 + rms2) / 2;
-      audioCtx.close().catch(() => {});
-
-      state.videoInsights.audioDropLate = rms1 > 0.03 && rms2 < rms1 * 0.45;
-
-      if (totalRms < 0.008) {
-        state.videoInsights.audioDetected = false;
-        state.videoInsights.audioEnergyLabel = 'Near-silent / muted audio track';
-      } else if (state.videoInsights.audioDropLate) {
-        state.videoInsights.audioDetected = true;
-        state.videoInsights.audioEnergyLabel = 'Strong opening audio, but volume drops in 2nd half';
-      } else if (dynamicPeaks > 340) {
-        state.videoInsights.audioDetected = true;
-        state.videoInsights.audioEnergyLabel = 'Consistent vocal transients / beat energy across timeline';
-      } else {
-        state.videoInsights.audioDetected = true;
-        state.videoInsights.audioEnergyLabel = 'Steady ambient / music bed across full clip';
-      }
-    } catch (_) {
-      state.videoInsights.audioDetected = true;
-      state.videoInsights.audioEnergyLabel = 'Standard embedded audio track';
-    }
-  }
-
-  async function deepAnalyzeVideo(file) {
-    const scanBar = $('liveScanPill');
-    const scanText = $('liveScanText');
-    const dur = videoEl.duration || 1;
-
-    if (scanBar && scanText) {
-      scanBar.hidden = false;
-      scanText.textContent = `Scanning full ${dur.toFixed(1)}s timeline (hook, mid-retention curve, climax & loop)...`;
-    }
-
-    await inspectFullAudioTrack(file);
-
-    const captureAt = (timeSec) => new Promise((resolve) => {
-      const target = Math.max(0.05, Math.min(timeSec, Math.max(0.05, dur - 0.1)));
-      videoEl.currentTime = target;
-      videoEl.onseeked = () => {
-        ctx.drawImage(videoEl, 0, 0, analysisCanvas.width, analysisCanvas.height);
-        const imgData = ctx.getImageData(0, 0, analysisCanvas.width, analysisCanvas.height).data;
-        const dataUrl = analysisCanvas.toDataURL('image/jpeg', 0.82);
-        resolve({ imgData, dataUrl, timeSec: target });
-      };
-    });
-
-    try {
-      const checkpoints = [
-        { label: '0s',   t: 0.12 },
-        { label: 'Hook', t: Math.min(1.0, dur * 0.12) },
-        { label: '20%',  t: dur * 0.22 },
-        { label: '35%',  t: dur * 0.36 },
-        { label: '50%',  t: dur * 0.50 },
-        { label: '65%',  t: dur * 0.65 },
-        { label: '80%',  t: dur * 0.80 },
-        { label: 'End',  t: Math.max(0.2, dur - 0.15) }
-      ];
-
-      const frames = [];
-      for (let i = 0; i < checkpoints.length; i++) {
-        const snap = await captureAt(checkpoints[i].t);
-        frames.push({ ...snap, label: checkpoints[i].label });
-      }
-
-      state.capturedFrameDataUrl = frames[0].dataUrl;
-
-      const startMeta = inspectFramePixels(frames[0].imgData);
-      const midMeta = inspectFramePixels(frames[4].imgData);
-
-      state.videoInsights.lightingLabel = startMeta.lightingLabel;
-      state.videoInsights.warmthLabel = startMeta.warmthLabel;
-      state.videoInsights.onScreenTextDetected = startMeta.onScreenTextDetected || midMeta.onScreenTextDetected;
-      state.videoInsights.uiCollisionRisk = startMeta.uiCollisionRisk || midMeta.uiCollisionRisk;
-
-      if (state.videoInsights.onScreenTextDetected && !$('textlessToggle').checked) {
-        state.textless = false;
-      }
-
-      const curve = [];
-      let lowestMotion = 101;
-      let dropOffSec = dur * 0.5;
-      let latePeak = 0;
-      let latePeakSec = dur * 0.75;
-
-      for (let i = 1; i < frames.length; i++) {
-        const delta = computeFrameDiff(frames[i - 1].imgData, frames[i].imgData);
-        curve.push({
-          label: frames[i].label,
-          timeSec: frames[i].timeSec,
-          score: delta
-        });
-
-        if (i >= 2 && i <= 6 && delta < lowestMotion) {
-          lowestMotion = delta;
-          dropOffSec = frames[i].timeSec;
-        }
-
-        if (i >= 4 && i <= 6 && delta > latePeak) {
-          latePeak = delta;
-          latePeakSec = frames[i].timeSec;
-        }
-      }
-
-      const hookDelta = curve[0] ? curve[0].score : 40;
-      const midScores = curve.slice(1, 6).map((c) => c.score);
-      const midAvg = Math.round(midScores.reduce((a, b) => a + b, 0) / Math.max(1, midScores.length));
-      const endToStartDiff = computeFrameDiff(frames[0].imgData, frames[frames.length - 1].imgData);
-
-      state.videoInsights.timelineCurve = curve;
-      state.videoInsights.hookDelta = hookDelta;
-      state.videoInsights.midRetentionDelta = midAvg;
-      state.videoInsights.dropOffTimestamp = Number(dropOffSec.toFixed(1));
-      state.videoInsights.lowestSegmentMotion = lowestMotion > 100 ? midAvg : lowestMotion;
-      state.videoInsights.payoffPeakScore = latePeak;
-      state.videoInsights.payoffTimestamp = Number(latePeakSec.toFixed(1));
-      state.videoInsights.motionScore = Math.round((hookDelta + midAvg) / 2);
-      state.videoInsights.loopMatchScore = Math.max(0, 100 - endToStartDiff);
-
-      state.videoInsights.pacingLabel = hookDelta >= 42
-        ? 'High-velocity hook + dynamic full-timeline cuts'
-        : midAvg >= 26
-          ? 'Steady pacing across full duration'
-          : `Pacing slows down around ${state.videoInsights.dropOffTimestamp}s`;
-
-      videoEl.currentTime = 0;
-      if (scanText) {
-        scanText.textContent = `✓ Full ${dur.toFixed(1)}s Timeline Scanned: Hook ${hookDelta}/100 • Slowest Dip @ ${state.videoInsights.dropOffTimestamp}s • Climax @ ${state.videoInsights.payoffTimestamp}s`;
-      }
-    } catch (_) {
-      if (scanBar) scanBar.hidden = true;
-    }
-  }
-
-  function handleUploadedMediaFiles(files) {
-    if (!files.length) return;
-    const first = files[0];
-    state.hasUploadedFile = true;
-    state.fileName = first.name;
-    $('dropZone').classList.add('has-file');
-    $('step1ValidationError').hidden = true;
-
-    if (first.type.startsWith('video/')) {
-      state.mediaType = 'video';
-      state.slides = [];
-      state.currentSlide = 0;
-      $('carouselHud').hidden = true;
-      $('swipeTestBtn').hidden = true;
-      imageEl.hidden = true;
-      videoEl.hidden = false;
-
-      const url = URL.createObjectURL(first);
-      videoEl.src = url;
-      videoEl.muted = state.muted;
-
-      videoEl.onloadedmetadata = () => {
-        const w = videoEl.videoWidth;
-        const h = videoEl.videoHeight;
-        state.resolution = `${w} × ${h} px`;
-        state.duration = videoEl.duration || 0;
-        $('uploadTitleText').textContent = `✓ Video Ready: ${first.name}`;
-        $('uploadSubText').textContent = `${w}×${h} • ${state.duration.toFixed(1)} seconds`;
-        if ($('trialVideoTitleText')) {
-          $('trialVideoTitleText').textContent = `✓ Video Ready: ${first.name}`;
-          $('trialVideoSubText').textContent = `${w}×${h} • ${state.duration.toFixed(1)}s`;
-          $('trialVideoDropZone').classList.add('has-file');
-        }
-        setRatio(detectClosestRatio(w, h));
-        deepAnalyzeVideo(first);
-      };
-    } else if (first.type.startsWith('image/')) {
-      const imgs = files.filter((f) => f.type.startsWith('image/')).slice(0, 20);
-      state.mediaType = 'carousel';
-      state.slides = imgs.map((f) => ({ url: URL.createObjectURL(f), name: f.name }));
-      state.currentSlide = 0;
-      videoEl.pause();
-      videoEl.hidden = true;
-      imageEl.hidden = false;
-
-      $('uploadTitleText').textContent = `✓ ${imgs.length} Photo(s) Ready`;
-      $('uploadSubText').textContent = imgs.length > 1 ? 'Multi-slide carousel loaded' : imgs[0].name;
-
-      if (imgs.length > 1) {
-        document.querySelectorAll('#formatPills .select-pill').forEach((p) => {
-          p.classList.toggle('active', p.dataset.format === 'carousel');
-        });
-        state.format = 'carousel';
-        $('carouselHud').hidden = false;
-        $('swipeTestBtn').hidden = false;
-      } else {
-        $('carouselHud').hidden = true;
-        $('swipeTestBtn').hidden = true;
-      }
-      showSlide(0);
-    }
-  }
-
-  $('mediaInput').addEventListener('change', (e) => handleUploadedMediaFiles(Array.from(e.target.files || [])));
-  $('trialDirectVideoInput').addEventListener('change', (e) => handleUploadedMediaFiles(Array.from(e.target.files || [])));
-
-  function showSlide(idx) {
-    if (!state.slides.length) return;
-    state.currentSlide = (idx + state.slides.length) % state.slides.length;
-    imageEl.src = state.slides[state.currentSlide].url;
-    $('slideCounterPill').textContent = `${state.currentSlide + 1} / ${state.slides.length}`;
-
-    imageEl.onload = () => {
-      if (state.currentSlide === 0) {
-        const w = imageEl.naturalWidth;
-        const h = imageEl.naturalHeight;
-        state.resolution = `${w} × ${h} px`;
-        setRatio(detectClosestRatio(w, h));
-        ctx.drawImage(imageEl, 0, 0, analysisCanvas.width, analysisCanvas.height);
-        const imgData = ctx.getImageData(0, 0, analysisCanvas.width, analysisCanvas.height).data;
-        state.capturedFrameDataUrl = analysisCanvas.toDataURL('image/jpeg', 0.82);
-        const meta = inspectFramePixels(imgData);
-        state.videoInsights.lightingLabel = meta.lightingLabel;
-        state.videoInsights.warmthLabel = meta.warmthLabel;
-        state.videoInsights.onScreenTextDetected = meta.onScreenTextDetected;
-        state.videoInsights.uiCollisionRisk = meta.uiCollisionRisk;
-        state.videoInsights.pacingLabel = state.slides.length > 1 ? `${state.slides.length}-slide swipeable sequence` : 'Single static frame';
-      }
-    };
-  }
-
-  // ==========================================================
-  // STEP 1 -> SIGN-IN GATE -> STEP 2 PREVIEW
-  // ==========================================================
-  const gateModal = $('gateModal');
-  const loginView = $('loginView');
-  const registerForm = $('registerForm');
-
-  $('proceedFromStep1Btn').addEventListener('click', () => {
-    if (!state.hasUploadedFile) {
-      $('step1ValidationError').textContent = 'Please upload your video or photo(s) first before continuing.';
-      $('step1ValidationError').hidden = false;
-      return;
-    }
-    $('step1ValidationError').hidden = true;
-
-    if (state.sessionUnlocked) {
-      showView('viewStep2');
-    } else {
-      state.pendingPostLoginStep = 'viewStep2';
-      openGateModal('Sign In to Open Your Live Preview');
-    }
-  });
-
-  function openGateModal(titleText) {
-    const savedUser = getSavedUser();
-    gateModal.hidden = false;
-    $('gateStepTag').textContent = 'SIGN IN';
-    $('gateModalTitle').textContent = titleText || 'Sign In to Continue';
-    loginView.hidden = false;
-    registerForm.hidden = true;
-    $('loginEmailInput').value = savedUser ? (savedUser.email || '') : '';
-    $('loginPasswordInput').value = '';
-    $('loginErrorText').hidden = true;
-  }
-
-  function showRegisterStep(stepNum) {
-    loginView.hidden = true;
-    registerForm.hidden = false;
-    $('regStep1').hidden = stepNum !== 1;
-    $('regStep2').hidden = stepNum !== 2;
-    $('regStep3').hidden = stepNum !== 3;
-    $('gateStepTag').textContent = `STEP ${stepNum} OF 3`;
-    $('gateModalTitle').textContent = stepNum === 3 ? 'Profile Ready!' : 'Create Your ScrollTest Profile';
-  }
-
-  $('closeGateBtn').addEventListener('click', () => { gateModal.hidden = true; });
-  $('switchToRegisterBtn').addEventListener('click', () => showRegisterStep(1));
-  $('switchToLoginBtn').addEventListener('click', () => openGateModal('Sign In to Continue'));
-  $('backToStep1Btn').addEventListener('click', () => showRegisterStep(1));
-
-  document.querySelectorAll('#purposeChoices .choice-pill').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#purposeChoices .choice-pill').forEach((b) => b.classList.remove('selected'));
-      btn.classList.add('selected');
-      state.selectedPurpose = btn.dataset.val;
-    });
-  });
-
-  document.querySelectorAll('#sourceChoices .choice-pill').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#sourceChoices .choice-pill').forEach((b) => b.classList.remove('selected'));
-      btn.classList.add('selected');
-      state.selectedSource = btn.dataset.val;
-    });
-  });
-
-  $('toStep2Btn').addEventListener('click', () => {
-    if (!state.selectedPurpose || !state.selectedSource) {
-      $('step1Error').hidden = false;
-      return;
-    }
-    $('step1Error').hidden = true;
-    showRegisterStep(2);
-  });
-
-  registerForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const name = $('regNameInput').value.trim();
-    const email = $('regEmailInput').value.trim();
-    const creatorOrAgency = $('regOrgInput').value.trim();
-    const localPassword = $('regPasswordInput').value;
-
-    if (!name || !email || !creatorOrAgency || localPassword.length < 4) {
-      $('step2Error').textContent = 'Please complete all fields (password must be at least 4 characters).';
-      $('step2Error').hidden = false;
-      return;
-    }
-
-    $('step2Error').hidden = true;
-    const submitBtn = $('submitFormspreeBtn');
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Saving...';
-
-    localStorage.setItem(USER_AUTH_KEY, JSON.stringify({
-      name,
-      email,
-      creatorOrAgency,
-      password: localPassword,
-      purpose: state.selectedPurpose,
-      source: state.selectedSource
-    }));
-
-    try {
-      await fetch(FORMSPREE_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({
-          tool: 'ScrollTest',
-          purpose: state.selectedPurpose,
-          referral_source: state.selectedSource,
-          name,
-          email,
-          creator_or_agency: creatorOrAgency
-        })
-      });
-    } catch (_) {}
-
-    submitBtn.disabled = false;
-    submitBtn.textContent = 'Save & Continue →';
-    state.sessionUnlocked = true;
-    $('userBadgeTag').textContent = `Hi, ${name.split(' ')[0]}`;
-    $('userBadgeTag').hidden = false;
-    showRegisterStep(3);
-  });
-
-  loginView.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const saved = getSavedUser();
-    const email = $('loginEmailInput').value.trim().toLowerCase();
-    const pass = $('loginPasswordInput').value;
-
-    if (!saved) {
-      $('loginErrorText').textContent = 'No account saved on this device yet. Tap "New here?" below to register.';
-      $('loginErrorText').hidden = false;
-      return;
-    }
-    if (saved.email.toLowerCase() !== email || saved.password !== pass) {
-      $('loginErrorText').textContent = 'Email or password does not match the profile saved on this device.';
-      $('loginErrorText').hidden = false;
-      return;
-    }
-
-    $('loginErrorText').hidden = true;
-    state.sessionUnlocked = true;
-    $('userBadgeTag').textContent = `Hi, ${saved.name.split(' ')[0]}`;
-    $('userBadgeTag').hidden = false;
-    gateModal.hidden = true;
-    showView(state.pendingPostLoginStep || 'viewStep2');
-  });
-
-  $('finishRegToPreviewBtn').addEventListener('click', () => {
-    gateModal.hidden = true;
-    showView(state.pendingPostLoginStep || 'viewStep2');
-  });
-
-  // ==========================================================
-  // STEP 2 PREVIEW CONTROLS
-  // ==========================================================
-  function setOverlayMode(mode) {
-    state.overlayMode = mode;
-    $('overlaySafeBtn').classList.toggle('active', mode === 'safe');
-    $('overlayGridBtn').classList.toggle('active', mode === 'grid');
-    $('overlayCleanBtn').classList.toggle('active', mode === 'clean');
-
-    const uiLayer = $('igUiLayer');
-    const gridGuide = $('gridCropGuide');
-
-    if (mode === 'clean') {
-      uiLayer.style.opacity = '0';
-    } else if (mode === 'grid') {
-      uiLayer.style.opacity = '1';
-      gridGuide.hidden = false;
-    } else {
-      uiLayer.style.opacity = '1';
-      gridGuide.hidden = !(state.ratio === '4:5' || state.ratio === '1:1');
-    }
-  }
-
-  $('overlaySafeBtn').addEventListener('click', () => setOverlayMode('safe'));
-  $('overlayGridBtn').addEventListener('click', () => setOverlayMode('grid'));
-  $('overlayCleanBtn').addEventListener('click', () => setOverlayMode('clean'));
-
-  $('muteToggleBtn').addEventListener('click', () => {
-    state.muted = !state.muted;
-    videoEl.muted = state.muted;
-    $('muteToggleBtn').textContent = state.muted ? 'Muted' : 'Sound On';
-    $('audioStateBadge').textContent = state.muted ? 'MUTED' : 'SOUND ON';
-  });
-
-  $('loopSeamBtn').addEventListener('click', () => {
-    state.seamTesting = !state.seamTesting;
-    $('loopSeamBtn').classList.toggle('active', state.seamTesting);
-    if (state.seamTesting && state.mediaType === 'video' && videoEl.duration > 3) {
-      videoEl.currentTime = Math.max(0, videoEl.duration - 2);
-      videoEl.play().catch(() => {});
-    }
-  });
-
-  const holdBtn = $('holdScrollBtn');
-  function startHoldTest(e) {
-    e.preventDefault();
-    state.holdingScroll = true;
-    holdBtn.classList.add('holding');
-    $('holdBtnLabel').textContent = 'Testing Muted Scroll...';
-    if (state.mediaType === 'video') {
-      videoEl.muted = true;
-      videoEl.currentTime = 0;
-      videoEl.play().catch(() => {});
-    }
-  }
-  function endHoldTest() {
-    if (!state.holdingScroll) return;
-    state.holdingScroll = false;
-    holdBtn.classList.remove('holding');
-    $('holdBtnLabel').textContent = 'Hold to Test 3s Muted Scroll';
-    if (state.mediaType === 'video') {
-      videoEl.muted = state.muted;
-    }
-  }
-
-  holdBtn.addEventListener('mousedown', startHoldTest);
-  holdBtn.addEventListener('touchstart', startHoldTest, { passive: false });
-  window.addEventListener('mouseup', endHoldTest);
-  window.addEventListener('touchend', endHoldTest);
-
-  $('prevSlideBtn').addEventListener('click', () => showSlide(state.currentSlide - 1));
-  $('nextSlideBtn').addEventListener('click', () => showSlide(state.currentSlide + 1));
-  $('swipeTestBtn').addEventListener('click', () => {
-    showSlide(0);
-    setTimeout(() => showSlide(1), 1100);
-  });
-
-  setInterval(() => {
-    if (state.mediaType !== 'video' || videoEl.paused) return;
-    const t = videoEl.currentTime || 0;
-    if (state.seamTesting && videoEl.duration > 3) {
-      if (t >= videoEl.duration - 0.08) videoEl.currentTime = 0;
-      else if (t > 2.0 && t < videoEl.duration - 2.1) videoEl.currentTime = videoEl.duration - 2.0;
-      $('auditionTimerText').textContent = `LOOP CHECK (${t.toFixed(1)}s)`;
-      return;
-    }
-    if (t >= 3.0) videoEl.currentTime = 0;
-    const clamped = Math.min(3.0, t);
-    $('auditionBarFill').style.width = `${(clamped / 3.0) * 100}%`;
-    $('auditionTimerText').textContent = `${clamped.toFixed(1)}s / 3.0s FIRST IMPRESSION`;
-  }, 80);
-
-  // ==========================================================
-  // NAVIGATION WIRING
-  // ==========================================================
-  $('backToSetupBtn').addEventListener('click', () => showView('viewStep1'));
-  $('goToScoreBtn').addEventListener('click', () => showView('viewStep3'));
-  $('backToPreviewBtn').addEventListener('click', () => showView('viewStep2'));
-  $('startNewTestBtn').addEventListener('click', () => showView('viewStep1'));
-  $('goToStep4TrialBtn').addEventListener('click', () => showView('viewStep4'));
-
-  $('backFromTrialBtn').addEventListener('click', () => {
-    if (state.entryMode === 'trial-direct') {
-      showView('viewPreStep');
-    } else {
-      showView('viewStep3');
-    }
-  });
-
-  $('trialScreenshotInput').addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      state.trialScreenshotDataUrl = reader.result;
-      $('trialScreenshotLabel').textContent = `✓ Insights Attached (${file.name})`;
-      $('trialScreenDropZone').classList.add('has-file');
-    };
-    reader.readAsDataURL(file);
-  });
-
-  $('trialSkipInput').addEventListener('input', (e) => {
-    const v = parseFloat(e.target.value);
-    state.trialSkipRate = isNaN(v) ? null : v;
-  });
-
-  $('trialWatchSecInput').addEventListener('input', (e) => {
-    const v = parseFloat(e.target.value);
-    state.trialWatchSec = isNaN(v) ? null : v;
-  });
-
-  if ($('trialStoryInput')) {
-    $('trialStoryInput').addEventListener('input', (e) => {
-      state.videoStory = e.target.value;
-    });
-  }
-
-  // ==========================================================
-  // FULL-TIMELINE BEHAVIORAL & RETENTION AUDIT ENGINE
-  // ==========================================================
-  function buildDetailedAudit(includeTrialMode = false) {
-    let score = 100;
-    const checks = [];
-    const editorNotes = [];
-    const ins = state.videoInsights;
-
-    // 1. 0.0s–1.0s Visual Pattern-Interrupt Score
-    if (state.mediaType === 'video' && ins.hookDelta !== null) {
-      if (ins.hookDelta < 18 && state.format !== 'cinematic') {
-        score -= 14;
-        checks.push({
-          icon: '⚡',
-          title: `1. Opening 0.0s–1.0s Hook Velocity is Low (${ins.hookDelta}/100) (-14 pts)`,
-          status: 'TRIM 0.0s–0.8s',
-          why: 'Pixel comparison between 0.1s and 1.0s shows minimal visual change. Cold viewers decide whether to swipe within the first 1.2 seconds.',
-          action: 'Trim the static setup frames at the start—open mid-gesture, mid-sentence, or add a 108% zoom punch-in at 0.4s.'
-        });
-        editorNotes.push(`Trim 0.0s–0.8s where opening hook movement measured only ${ins.hookDelta}/100; start right on peak motion or add a punch-in cut at 0.4s.`);
-      } else {
-        checks.push({
-          icon: '🔥',
-          title: `1. Strong 0.0s–1.0s Visual Hook Velocity (${ins.hookDelta}/100)`,
-          status: 'STOPS THE SCROLL',
-          why: `Full-timeline scan confirms immediate visual momentum in the first second (${ins.lightingLabel.toLowerCase()}).`,
-          action: 'Keep this exact opening cut—ensure your focal point is sharp on frame 1.'
-        });
-      }
-    } else {
-      checks.push({
-        icon: '🖼️',
-        title: `1. Slide 1 Visual Contrast (${ins.lightingLabel})`,
-        status: 'COVER READY',
-        why: `${ins.lightingLabel} with ${ins.warmthLabel.toLowerCase()} creates clear mobile thumbnail separation.`,
-        action: 'Make sure Slide 1 promises a clear payoff on Slide 2 to trigger swipes.'
-      });
-    }
-
-    // 2. Full-Timeline Mid-Video Retention Dip & Second-Half Climax
-    if (state.mediaType === 'video' && ins.midRetentionDelta !== null) {
-      if (ins.lowestSegmentMotion < 15 && state.duration > 5 && state.format !== 'cinematic') {
-        score -= 11;
-        checks.push({
-          icon: '📉',
-          title: `2. Mid-Video Retention Dip Detected at ${ins.dropOffTimestamp}s (${ins.lowestSegmentMotion}/100) (-11 pts)`,
-          status: `FIX @ ${ins.dropOffTimestamp}s`,
-          why: `Across your ${state.duration.toFixed(1)}s timeline, visual pacing flattens sharpest around ${ins.dropOffTimestamp}s—the exact spot where viewers get bored and swipe.`,
-          action: `Insert a B-roll cutaway, camera angle shift, or bold text pop-up right at ${ins.dropOffTimestamp}s to reset viewer attention.`
-        });
-        editorNotes.push(`Attention reset needed at ${ins.dropOffTimestamp}s: visual motion dipped to ${ins.lowestSegmentMotion}/100 there—add a B-roll cut, zoom, or text pop-up.`);
-      } else {
-        checks.push({
-          icon: '📈',
-          title: `2. Full-Timeline Pacing & Climax @ ${ins.payoffTimestamp}s (${ins.payoffPeakScore}/100)`,
-          status: 'HOLDS RETENTION',
-          why: `Visual energy holds steady across the middle of your ${state.duration.toFixed(1)}s edit and peaks around ${ins.payoffTimestamp}s to reward viewers who stay.`,
-          action: 'Keep your cuts tight between the hook and the climax so retention never plateaus.'
-        });
-      }
-    } else {
-      checks.push({
-        icon: '📐',
-        title: `2. Multi-Slide Narrative Flow (${state.slides.length || 1} Frame(s))`,
-        status: 'SWIPE PACING',
-        why: 'Carousels earn re-impressions when Slide 2 immediately delivers on Slide 1’s promise.',
-        action: 'Keep text concise on every slide so viewers swipe rapidly through the full deck.'
-      });
-    }
-
-    // 3. UI Overlay Collision Scan (Checked at Start + Midpoint)
-    if (ins.uiCollisionRisk && state.ratio === '9:16') {
-      score -= 10;
-      checks.push({
-        icon: '📱',
-        title: '3. UI Overlay Collision in Bottom 28% / Right 16% (-10 pts)',
-        status: 'SHIFT ELEMENTS UP',
-        why: 'High-contrast edges were detected inside Instagram’s bottom overlay zone or right-side action buttons across your video.',
-        action: 'Move burned-in subtitles or key graphics up by ~15% into the center safe zone.'
-      });
-      editorNotes.push('Move lower-third subtitles/graphics up by ~15%—our full-timeline pixel scan detected high-contrast details colliding with Instagram’s bottom 28% overlay bar.');
-    } else {
-      checks.push({
-        icon: '✅',
-        title: `3. Safe Zone & Grid Framing (${state.ratio} • ${state.resolution || 'Auto'})`,
-        status: 'CLEAR OF BUTTONS',
-        why: 'Your primary visual focal area sits cleanly above the bottom overlay and left of the engagement icons.',
-        action: state.ratio === '3:4'
-          ? '3:4 fits the profile grid natively without edge cropping.'
-          : 'Keep cover titles centered so the 3:4 profile grid crop preserves them.'
-      });
-    }
-
-    // 4. Muted Scroll Survival + Full-Track Audio Continuity + Loop Seam
-    const hasVisibleText = ins.onScreenTextDetected || !state.textless;
-    if (!hasVisibleText && state.format !== 'cinematic') {
-      score -= 12;
-      checks.push({
-        icon: '🔇',
-        title: '4. Muted Feed Vulnerability: No On-Screen Text Found (-12 pts)',
-        status: 'ADD 4-WORD HOOK',
-        why: `Over 55% of Reels start muted. Our scan found no readable text overlays, and audio is "${ins.audioEnergyLabel.toLowerCase()}".`,
-        action: 'Place a crisp 4–6 word curiosity headline in the upper-middle third for the first 2.5 seconds.'
-      });
-      editorNotes.push('Add a high-contrast 4–6 word hook title in the upper-middle third for the first 2.5 seconds for muted viewers.');
-    } else {
-      checks.push({
-        icon: '🔁',
-        title: `4. Audio Continuity & Loop Seam (${ins.loopMatchScore ?? 75}% Loop Match)`,
-        status: ins.audioDropLate ? 'CHECK 2ND-HALF AUDIO' : 'LOOP + AUDIO READY',
-        why: `${ins.audioEnergyLabel}. End-to-start visual continuity scores ${ins.loopMatchScore ?? 75}%.`,
-        action: ins.audioDropLate
-          ? 'Boost background music or voice levels in the second half so energy does not dip.'
-          : 'Trim any trailing fade-out so the final frame snaps straight back into frame 1.'
-      });
-    }
-
-    // 5. Clean Export + Trial Insights / Shareability Signal
-    if (!state.cleanExport) {
-      score -= 18;
-      checks.push({
-        icon: '⚠️',
-        title: '5. Watermark Suppression Risk (-18 pts)',
-        status: 'RE-EXPORT CLEAN',
-        why: 'Visible TikTok/CapCut logos trigger Instagram’s non-originality reach filter in Explore and Reels.',
-        action: 'Export a clean master copy without any app logo or end card.'
-      });
-      editorNotes.push('Re-export a clean master file with zero third-party watermarks.');
-    } else if (includeTrialMode && state.trialSkipRate !== null) {
-      if (state.trialSkipRate > 65) {
-        score -= 15;
-        checks.push({
-          icon: '📊',
-          title: `5. Trial Reel Cold-Audience Skip Rate is High (${state.trialSkipRate}%) (-15 pts)`,
-          status: 'RE-CUT OPENING 2S',
-          why: `${state.trialSkipRate}% of non-followers swiped before 0:03—meaning cold viewers who don't know you yet didn't feel immediate stakes.`,
-          action: 'Swap the first 2 seconds for your climax moment from ' + (ins.payoffTimestamp || 'later') + 's and re-test as a Trial Reel.'
-        });
-        editorNotes.push(`Trial Reel 3s skip rate was ${state.trialSkipRate}%—consider leading with the high-energy visual moment from ${ins.payoffTimestamp || 'later'}s right in the opening 1.5 seconds.`);
-      } else {
-        checks.push({
-          icon: '🚀',
-          title: `5. Trial Reel Cold Hold Passed (${state.trialSkipRate}% 3s Skip Rate)`,
-          status: 'READY FOR MAIN GRID',
-          why: `Holding cold non-followers at a ${state.trialSkipRate}% skip rate proves the opening hook works outside your warm audience.`,
-          action: 'Publish to your main profile grid and pin an engaging prompt in the comments.'
-        });
-      }
-    } else {
-      checks.push({
-        icon: state.dmTrigger ? '🚀' : '💬',
-        title: state.dmTrigger ? '5. High DM-Share ("Sends per Reach") Potential' : '5. Boost Non-Follower Reach via DM-Share Framing',
-        status: state.dmTrigger ? 'SHAREABLE' : 'OPTIMIZE SHAREABILITY',
-        why: 'Instagram weights "Sends per Reach" (DM shares) higher than likes when pushing posts to new audiences.',
-        action: 'Ensure the visual punchline or payoff is immediately relatable so viewers forward it to friends.'
-      });
-    }
-
-    if (!editorNotes.length) {
-      editorNotes.push('Full-timeline pacing, hook velocity, and safe zones are dialed in. Keep the final cut tight so frame 1 replays smoothly.');
-    }
-
-    score = Math.max(25, Math.min(100, score));
-    return { score, checks, editorNotes };
-  }
-
-  function drawWrappedCanvasText(c, text, x, y, maxWidth, lineHeight, maxLines = 10) {
-    const words = text.split(' ');
-    let line = '';
-    let linesDrawn = 0;
-
-    for (let n = 0; n < words.length; n++) {
-      const testLine = line + words[n] + ' ';
-      if (c.measureText(testLine).width > maxWidth && n > 0) {
-        c.fillText(line.trim(), x, y);
-        line = words[n] + ' ';
-        y += lineHeight;
-        linesDrawn++;
-        if (linesDrawn >= maxLines) return y;
-      } else {
-        line = testLine;
-      }
-    }
-    if (line.trim()) {
-      c.fillText(line.trim(), x, y);
-      y += lineHeight;
-    }
-    return y;
-  }
-
-  function drawTimelineRetentionGraph(c, curve, boxX, boxY, boxW, boxH) {
-    if (!curve || curve.length < 2) return;
-
-    const padLeft = 48;
-    const padRight = 28;
-    const padTop = 34;
-    const padBottom = 30;
-    const plotW = boxW - padLeft - padRight;
-    const plotH = boxH - padTop - padBottom;
-
-    c.strokeStyle = '#dbeafe';
-    c.lineWidth = 1;
-    [0.25, 0.5, 0.75].forEach((pct) => {
-      const gy = boxY + padTop + plotH * pct;
-      c.beginPath();
-      c.moveTo(boxX + padLeft, gy);
-      c.lineTo(boxX + padLeft + plotW, gy);
-      c.stroke();
-    });
-
-    const points = curve.map((pt, idx) => {
-      const x = boxX + padLeft + (idx / (curve.length - 1)) * plotW;
-      const clampedScore = Math.max(8, Math.min(100, pt.score));
-      const y = boxY + padTop + plotH - (clampedScore / 100) * plotH;
-      return { x, y, label: pt.label, timeSec: pt.timeSec, score: pt.score };
-    });
-
-    c.fillStyle = 'rgba(37, 99, 235, 0.10)';
-    c.beginPath();
-    c.moveTo(points[0].x, boxY + padTop + plotH);
-    points.forEach((p) => c.lineTo(p.x, p.y));
-    c.lineTo(points[points.length - 1].x, boxY + padTop + plotH);
-    c.closePath();
-    c.fill();
-
-    c.strokeStyle = '#1d4ed8';
-    c.lineWidth = 3;
-    c.beginPath();
-    points.forEach((p, idx) => {
-      if (idx === 0) c.moveTo(p.x, p.y);
-      else c.lineTo(p.x, p.y);
-    });
-    c.stroke();
-
-    points.forEach((p) => {
-      c.fillStyle = p.score < 18 ? '#dc2626' : '#1d4ed8';
-      c.beginPath();
-      c.arc(p.x, p.y, 5, 0, Math.PI * 2);
-      c.fill();
-
-      c.fillStyle = '#334155';
-      c.font = '600 12px "JetBrains Mono", monospace';
-      c.fillText(`${p.timeSec.toFixed(1)}s`, p.x - 16, boxY + boxH - 10);
-    });
-  }
-
-  // ==========================================================
-  // SUPER-DETAILED 2-PAGE PDF GENERATOR (VISUAL AUDIT + EDITOR BRIEF)
-  // ==========================================================
-  async function generateSuperDetailedPdf(isTrialReport = false) {
-    if (!window.jspdf || !window.jspdf.jsPDF) {
-      alert('PDF engine is still loading—please tap again in 1 second.');
-      return;
-    }
-
-    const report = buildDetailedAudit(isTrialReport);
-    const user = getSavedUser();
-    const ins = state.videoInsights;
-
-    // ================= PAGE 1 =================
-    const p1 = $('pdfPage1Canvas');
-    const c1 = p1.getContext('2d');
-    const W = p1.width;
-    const H = p1.height;
-
-    c1.fillStyle = '#ffffff';
-    c1.fillRect(0, 0, W, H);
-
-    c1.fillStyle = '#111114';
-    c1.fillRect(0, 0, W, 165);
-
-    c1.fillStyle = '#ffffff';
-    c1.font = '800 38px "Plus Jakarta Sans", Inter, sans-serif';
-    c1.fillText(
-      isTrialReport ? 'ScrollTest — Trial Reel Diagnosis Report 📊' : 'ScrollTest — Full-Timeline Retention Audit ✨',
-      64,
-      70
-    );
-
-    c1.fillStyle = '#c4c4d0';
-    c1.font = '500 18.5px Inter, sans-serif';
-    c1.fillText(
-      `Format: ${FORMAT_LABELS[state.format] || state.format}  •  Size: ${state.ratio} (${state.resolution || 'Auto'})  •  Duration: ${state.duration ? state.duration.toFixed(1) + 's' : 'Carousel'}`,
-      64,
-      110
-    );
-
-    if (user) {
-      c1.fillStyle = '#9090a0';
-      c1.font = '500 16.5px Inter, sans-serif';
-      c1.fillText(`Prepared for ${user.name} (${user.creatorOrAgency})  •  ${new Date().toLocaleDateString()}`, 64, 142);
-    }
-
-    // Score Hero Card
-    c1.fillStyle = '#f5f5f8';
-    c1.strokeStyle = '#dcdce4';
-    c1.lineWidth = 2;
-    c1.beginPath();
-    c1.roundRect(64, 184, W - 128, 195, 18);
-    c1.fill();
-    c1.stroke();
-
-    c1.fillStyle = '#111114';
-    c1.font = '800 72px "Plus Jakarta Sans", Inter, sans-serif';
-    c1.fillText(`${report.score}`, 92, 282);
-
-    c1.fillStyle = '#6e6e7e';
-    c1.font = '600 26px "Plus Jakarta Sans", Inter, sans-serif';
-    c1.fillText('/ 100', 218, 282);
-
-    c1.fillStyle = report.score >= 80 ? '#15803d' : '#b45309';
-    c1.font = '700 18px Inter, "Apple Color Emoji", sans-serif';
-    c1.fillText(report.score >= 80 ? '✅ Strong Retention Setup' : '💡 High-Impact Tweaks Found', 92, 328);
-
-    const hasThumb = Boolean(state.capturedFrameDataUrl);
-    const middleMaxWidth = hasThumb ? 560 : 710;
-
-    c1.fillStyle = '#111114';
-    c1.font = '700 18px Inter, sans-serif';
-    c1.fillText('Honest Reality Check:', 360, 224);
-
-    c1.fillStyle = '#4a4a58';
-    c1.font = '400 16.5px Inter, sans-serif';
-    drawWrappedCanvasText(
-      c1,
-      'Instagram can be unpredictable—a post with a lower score here can still blow up if the timing, humor, or emotion lands, and a 95/100 post can still miss. Use these insights to remove avoidable friction, never to hold back a creative idea.',
-      360,
-      252,
-      middleMaxWidth,
-      23,
-      5
-    );
-
-    if (hasThumb) {
-      await new Promise((resolve) => {
-        const thumb = new Image();
-        thumb.onload = () => {
-          const tx = W - 196;
-          const ty = 196;
-          const tw = 98;
-          const th = 170;
-          c1.save();
-          c1.beginPath();
-          c1.roundRect(tx, ty, tw, th, 12);
-          c1.clip();
-          c1.drawImage(thumb, tx, ty, tw, th);
-          c1.restore();
-          c1.strokeStyle = '#c8c8d4';
-          c1.lineWidth = 2;
-          c1.beginPath();
-          c1.roundRect(tx, ty, tw, th, 12);
-          c1.stroke();
-          resolve();
-        };
-        thumb.onerror = resolve;
-        thumb.src = state.capturedFrameDataUrl;
-      });
-    }
-
-    // Full-Timeline Visual Retention & Telemetry Box
-    const hasCurve = ins.timelineCurve && ins.timelineCurve.length >= 2;
-    const telemetryH = hasCurve ? 226 : 122;
-
-    c1.fillStyle = '#f0f7ff';
-    c1.strokeStyle = '#bfdbfe';
-    c1.lineWidth = 1.5;
-    c1.beginPath();
-    c1.roundRect(64, 396, W - 128, telemetryH, 14);
-    c1.fill();
-    c1.stroke();
-
-    c1.fillStyle = '#1e3a8a';
-    c1.font = '800 18.5px Inter, "Apple Color Emoji", sans-serif';
-    c1.fillText('🎥 Full-Timeline Visual Pacing & Retention Telemetry (0% to 100%):', 88, 428);
-
-    c1.fillStyle = '#1e293b';
-    c1.font = '400 15.5px Inter, sans-serif';
-    const scanLine1 = hasCurve
-      ? `• Hook Velocity: ${ins.hookDelta}/100  |  Slowest Dip: ${ins.lowestSegmentMotion}/100 @ ${ins.dropOffTimestamp}s  |  Climax Peak: ${ins.payoffPeakScore}/100 @ ${ins.payoffTimestamp}s  |  Loop: ${ins.loopMatchScore}%`
-      : `• Lighting: ${ins.lightingLabel} (${ins.warmthLabel})  |  UI Check: ${ins.uiCollisionRisk ? 'Overlap Flagged' : 'Clean Safe Zones'}`;
-    c1.fillText(scanLine1, 88, 456);
-
-    if (hasCurve) {
-      drawTimelineRetentionGraph(c1, ins.timelineCurve, 88, 468, W - 176, 144);
-    }
-
-    let y = 396 + telemetryH + 34;
-    c1.fillStyle = '#111114';
-    c1.font = '800 23px "Plus Jakarta Sans", Inter, sans-serif';
-    c1.fillText('Behavioral Retention & Framing Diagnosis', 64, y);
-    y += 16;
-
-    report.checks.forEach((item) => {
-      c1.fillStyle = '#fafafa';
-      c1.strokeStyle = '#e2e2ea';
-      c1.lineWidth = 1.5;
-      c1.beginPath();
-      c1.roundRect(64, y, W - 128, 184, 14);
-      c1.fill();
-      c1.stroke();
-
-      c1.fillStyle = '#111114';
-      c1.font = '700 18.5px Inter, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
-      c1.fillText(`${item.icon}  ${item.title}`, 88, y + 34);
-
-      c1.fillStyle = '#585866';
-      c1.font = '700 13px "JetBrains Mono", monospace';
-      c1.fillText(item.status, W - 265, y + 33);
-
-      c1.fillStyle = '#4a4a58';
-      c1.font = '400 16px Inter, "Apple Color Emoji", sans-serif';
-      const nextY = drawWrappedCanvasText(c1, `Why it matters: ${item.why}`, 88, y + 64, W - 176, 22, 2);
-
-      c1.fillStyle = '#111114';
-      c1.font = '600 16px Inter, "Apple Color Emoji", sans-serif';
-      drawWrappedCanvasText(c1, `What to do better: ${item.action}`, 88, nextY + 6, W - 176, 22, 2);
-
-      y += 198;
-    });
-
-    // ================= PAGE 2 =================
-    const p2 = $('pdfPage2Canvas');
-    const c2 = p2.getContext('2d');
-
-    c2.fillStyle = '#ffffff';
-    c2.fillRect(0, 0, W, H);
-
-    c2.fillStyle = '#111114';
-    c2.fillRect(0, 0, W, 110);
-    c2.fillStyle = '#ffffff';
-    c2.font = '800 32px "Plus Jakarta Sans", Inter, sans-serif';
-    c2.fillText('ScrollTest — Editor Action Brief & Visual Breakdown 🎬', 64, 68);
-
-    let y2 = 160;
-
-    // 1. Precision Note for Video Editor
-    c2.fillStyle = '#fff8f6';
-    c2.strokeStyle = '#f3c6c4';
-    c2.lineWidth = 2;
-    c2.beginPath();
-    c2.roundRect(64, y2, W - 128, 310, 16);
-    c2.fill();
-    c2.stroke();
-
-    c2.fillStyle = '#b91c1c';
-    c2.font = '800 23px "Plus Jakarta Sans", Inter, "Apple Color Emoji", sans-serif';
-    c2.fillText('1. Precision Note for Your Video Editor (Timestamped Fixes)', 90, y2 + 44);
-
-    c2.fillStyle = '#27272e';
-    c2.font = '400 18.5px Inter, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
-    let edY = y2 + 86;
-    report.editorNotes.forEach((note) => {
-      edY = drawWrappedCanvasText(c2, `• ${note}`, 90, edY, W - 180, 28, 3) + 12;
-    });
-
-    y2 += 348;
-
-    // 2. Technical Environment & Safe-Zone Summary
-    c2.fillStyle = '#f5f5f8';
-    c2.strokeStyle = '#dcdce4';
-    c2.lineWidth = 1.5;
-    c2.beginPath();
-    c2.roundRect(64, y2, W - 128, 220, 16);
-    c2.fill();
-    c2.stroke();
-
-    c2.fillStyle = '#111114';
-    c2.font = '800 22px "Plus Jakarta Sans", Inter, "Apple Color Emoji", sans-serif';
-    c2.fillText('2. Technical Exposure, Audio & UI Safe-Zone Summary', 90, y2 + 42);
-
-    c2.fillStyle = '#334155';
-    c2.font = '400 17.5px Inter, sans-serif';
-    c2.fillText(`• Exposure & Color Grade: ${ins.lightingLabel} • ${ins.warmthLabel}`, 90, y2 + 82);
-    c2.fillText(`• Audio Track Scan: ${ins.audioEnergyLabel}`, 90, y2 + 116);
-    c2.fillText(`• UI Overlay Zones: ${ins.uiCollisionRisk ? 'High-contrast edges detected in bottom 28% / right 16%' : 'Clear of bottom overlay bar & right engagement buttons'}`, 90, y2 + 150);
-    c2.fillText(`• End-to-Start Loop Continuity: ${ins.loopMatchScore ?? 'N/A'}% visual match`, 90, y2 + 184);
-
-    y2 += 260;
-
-    // 3. Trial Reel Insights Screenshot (if attached)
-    if (state.trialScreenshotDataUrl) {
-      c2.fillStyle = '#111114';
-      c2.font = '800 21px "Plus Jakarta Sans", Inter, sans-serif';
-      const metricsMeta = [
-        state.trialSkipRate !== null ? `3s Skip Rate: ${state.trialSkipRate}%` : '',
-        state.trialWatchSec !== null ? `Avg Watch: ${state.trialWatchSec}s` : ''
-      ].filter(Boolean).join(' • ');
-
-      c2.fillText(
-        `3. Attached Trial Reel Insights Screenshot${metricsMeta ? ` (${metricsMeta})` : ''}`,
-        64,
-        y2 + 16
-      );
-
-      await new Promise((resolve) => {
-        const scImg = new Image();
-        scImg.onload = () => {
-          const maxH = 440;
-          const ratio = scImg.width / scImg.height;
-          const drawH = Math.min(maxH, 440);
-          const drawW = Math.min(W - 128, drawH * ratio);
-          c2.drawImage(scImg, 64, y2 + 36, drawW, drawH);
-          resolve();
-        };
-        scImg.onerror = resolve;
-        scImg.src = state.trialScreenshotDataUrl;
-      });
-    }
-
-    const { jsPDF } = window.jspdf;
-    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-    pdf.addImage(p1.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
-    pdf.addPage();
-    pdf.addImage(p2.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
-
-    const fileSuffix = isTrialReport ? 'Trial-Diagnosis' : 'PreFlight-Audit';
-    pdf.save(`ScrollTest-${fileSuffix}-Report.pdf`);
-  }
-
-  $('downloadDetailedPdfBtn').addEventListener('click', () => generateSuperDetailedPdf(false));
-
-  $('downloadTrialDiagnosisPdfBtn').addEventListener('click', () => {
-    if (!state.hasUploadedFile) {
-      $('trialStepError').textContent = 'Please attach your Trial Reel video first so we can match your insights against the video.';
-      $('trialStepError').hidden = false;
-      return;
-    }
-    if (!state.trialScreenshotDataUrl && state.trialSkipRate === null) {
-      $('trialStepError').textContent = 'Please attach your Trial Reel Insights screenshot or enter your 3-second skip rate %.';
-      $('trialStepError').hidden = false;
-      return;
-    }
-    $('trialStepError').hidden = true;
-    generateSuperDetailedPdf(true);
-  });
-
-  try {
-    const savedTheme = localStorage.getItem(THEME_KEY);
-    if (savedTheme) setTheme(savedTheme);
-  } catch (_) {}
-})();
+    pill.addEventListener
