@@ -1395,3 +1395,155 @@ button {
   color: var(--accent-contrast);
   border-color: var(--accent);
 }
+/* ==========================================================================
+   SLEEK LOADING CARD WITH FUN FACTS & DYNAMIC CAPTION STUDIO
+   ========================================================================== */
+.scan-card {
+  margin-top: 14px;
+  padding: 15px 18px;
+  border-radius: 14px;
+  background: var(--accent-blue-soft);
+  border: 1.5px solid rgba(37, 99, 235, 0.28);
+}
+
+.scan-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--accent-blue);
+  font-size: 13.5px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.pulse-dot.done {
+  background: var(--success);
+  animation: none;
+}
+
+.scan-fun-fact {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.45;
+  padding-left: 18px;
+}
+
+.ai-studio-box {
+  margin-top: 22px;
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--accent-blue);
+}
+
+.ai-studio-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.ai-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent-blue);
+}
+
+.compact-block {
+  margin-bottom: 16px;
+}
+
+.compact-block:last-child {
+  margin-bottom: 0;
+}
+
+.studio-textarea {
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 11px;
+  border: 1.5px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 13.5px;
+  line-height: 1.48;
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.studio-textarea:focus {
+  border-color: var(--accent-blue);
+}
+
+.update-captions-btn {
+  margin-top: 9px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1.5px solid var(--accent-blue);
+  background: var(--bg-card);
+  color: var(--accent-blue);
+  font-size: 13px;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+
+.update-captions-btn:hover {
+  background: var(--accent-blue);
+  color: #ffffff;
+}
+
+.update-captions-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.caption-draft-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 9px;
+}
+
+.draft-pill {
+  border: 1.5px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 999px;
+  transition: all 0.15s ease;
+}
+
+.draft-pill:hover {
+  border-color: var(--border-strong);
+  color: var(--text-main);
+}
+
+.draft-pill.active {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: var(--accent);
+}
+
+.copy-chip-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 8px;
+  transition: all 0.15s ease;
+}
+
+.copy-chip-btn:hover {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: var(--accent);
+}
