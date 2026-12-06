@@ -118,6 +118,7 @@
     resolution: '',
     duration: 0,
     aiAudit: null,
+    aiErrorReason: '',
     aiScanInProgress: false,
     aiScanComplete: false,
     detectedFormatLabel: 'AI Auto-Detected Reel',
@@ -305,7 +306,7 @@
 
     btn.disabled = false;
     btn.classList.add('is-ready');
-    btn.textContent = '✓ AI Scan Complete — Open Live Preview & Captions →';
+    btn.textContent = '✓ Scan Complete — Open Live Preview & Captions →';
   }
 
   function buildTailoredCaptionsFromText(storyText) {
@@ -321,9 +322,9 @@
     const cleanSentences = raw
       .split(/[.!?]+/)
       .map((s) => s.trim())
-      .filter((s) => s && !/caption|subtitle|font|overlay|text/i.test(s));
+      .filter((s) => s && !/caption|subtitle|font|overlay|text|worker|error|fallback/i.test(s));
 
-    const coreTheme = cleanSentences[0] || raw.slice(0, 110) || 'Captured in the moment';
+    const coreTheme = cleanSentences[0] || 'Captured in the moment';
 
     const tagPool = ['#reels', '#visualstorytelling', '#instareels'];
     if (isMumbai) tagPool.unshift('#mumbainights', '#mumbai');
@@ -443,12 +444,19 @@
 
     const ai = state.aiAudit;
     if (!state.videoStory) {
-      state.videoStory = (ai && ai.detectedStory)
-        ? ai.detectedStory
-        : `${state.duration ? state.duration.toFixed(1) + 's ' : ''}${state.detectedFormatLabel} (${state.ratio}) filmed in ${state.videoInsights.lightingLabel.toLowerCase()}.`;
+      if (ai && ai.detectedStory) {
+        state.videoStory = ai.detectedStory;
+      } else {
+        const errHint = state.aiErrorReason ? ` [AI Diagnostic: ${state.aiErrorReason}]` : '';
+        state.videoStory = `Describe what happens in your video here so we can tailor your captions.${errHint}`;
+      }
     }
 
-    if (badge) badge.textContent = '✨ AI DETECTED CONTEXT & CAPTIONS';
+    if (badge) {
+      badge.textContent = (ai && ai.detectedStory)
+        ? '✨ AI DETECTED CONTEXT & CAPTIONS'
+        : `⚠️ AI FALLBACK ACTIVE (${state.aiErrorReason || 'Check Worker'})`;
+    }
 
     if (!state.captionDrafts.length) {
       state.captionDrafts = (ai && Array.isArray(ai.suggestedCaptions) && ai.suggestedCaptions.length > 0)
@@ -744,6 +752,7 @@
     const scanBar = $('liveScanPill');
     const scanText = $('liveScanText');
     state.aiAudit = null;
+    state.aiErrorReason = '';
 
     if (!file) return;
 
@@ -797,13 +806,14 @@
 
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(payload?.error || `Worker HTTP ${response.status}`);
+        const detail = payload?.details ? ` — ${String(payload.details).slice(0, 140)}` : '';
+        throw new Error((payload?.error || `HTTP ${response.status}`) + detail);
       }
 
       const parsed = payload && payload.audit ? payload.audit : payload;
 
       if (!parsed || typeof parsed !== 'object' || !parsed.detectedStory) {
-        throw new Error('Empty AI audit response');
+        throw new Error('Worker returned empty detectedStory');
       }
 
       const extractedCaptions = Array.isArray(parsed.suggestedCaptions)
@@ -839,9 +849,10 @@
       }
     } catch (err) {
       state.aiAudit = null;
+      state.aiErrorReason = err?.message || 'Network or Worker error';
       if (scanText) {
-        scanText.textContent = `⚠️ AI Fallback (${err.message || 'Worker unavailable'})`;
-        stopLoadingFunFacts(`Detected: ${state.detectedFormatLabel} (${state.ratio}) — Tap the green button below to continue!`);
+        scanText.textContent = `⚠️ AI Fallback: ${state.aiErrorReason}`;
+        stopLoadingFunFacts(`Diagnostic: ${state.aiErrorReason}`);
       }
     } finally {
       state.aiScanInProgress = false;
@@ -1102,6 +1113,7 @@
     state.hasUploadedFile = true;
     state.fileName = first.name;
     state.aiAudit = null;
+    state.aiErrorReason = '';
     state.aiScanInProgress = true;
     state.aiScanComplete = false;
     state.videoStory = '';
