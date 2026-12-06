@@ -324,7 +324,7 @@
       .map((s) => s.trim())
       .filter((s) => s && !/caption|subtitle|font|overlay|text|worker|error|fallback|diagnostic/i.test(s));
 
-    const coreTheme = cleanSentences[0] || 'Captured in the moment';
+    const coreTheme = cleanSentences[0] || raw.slice(0, 120) || 'Captured in the moment';
 
     const tagPool = ['#reels', '#visualstorytelling', '#instareels'];
     if (isMumbai) tagPool.unshift('#mumbainights', '#mumbai');
@@ -351,9 +351,9 @@
     }
 
     return [
-      `${coreTheme}.\n\nSave this for the moments that feel quietly unforgettable ✨\n\n${hashtags}`,
-      `Notice the little details in this one—${coreTheme.charAt(0).toLowerCase() + coreTheme.slice(1)}.\n\nWatch with sound on 🎧\n\n${hashtags}`,
-      `Some stories don't need loud edits—just the right frame and pacing.\n\n${hashtags}`
+      `${coreTheme}.\n\nWatch till the end and drop your thoughts below 👇\n\n${hashtags}`,
+      `${coreTheme} — send this to someone who needs to see it.\n\n${hashtags}`,
+      `Thoughts on this? 👇\n\n${coreTheme}.\n\n${hashtags}`
     ];
   }
 
@@ -361,6 +361,7 @@
     const editedStory = ($('aiDetectedStoryInput')?.value || state.videoStory || '').trim();
     if (!editedStory) return;
 
+    const originalStory = state.aiAudit?.detectedStory || '';
     state.videoStory = editedStory;
     if ($('trialStoryInput')) $('trialStoryInput').value = editedStory;
 
@@ -370,7 +371,7 @@
       btn.disabled = true;
       btn.textContent = '✨ Rewriting Captions for Your Edit...';
     }
-    if (badge) badge.textContent = '🤖 UPDATING CAPTIONS TO MATCH YOUR NOTES...';
+    if (badge) badge.textContent = '🤖 REWRITING CAPTIONS TO MATCH YOUR EDITED CONTEXT...';
 
     try {
       const response = await fetch(AI_SCANNER_WORKER_URL, {
@@ -379,40 +380,52 @@
         body: JSON.stringify({
           mode: 'rewrite_captions',
           userEditedContext: editedStory,
+          originalDetectedStory: originalStory,
           detectedFormat: state.detectedFormatLabel,
-          ratio: state.ratio,
-          previousHook: state.aiAudit?.hookVerdict?.why || ''
+          ratio: state.ratio
         })
       });
 
-      if (response.ok) {
-        const payload = await response.json();
-        const parsed = payload?.audit || payload;
-        if (Array.isArray(parsed?.suggestedCaptions) && parsed.suggestedCaptions.length > 0) {
-          state.captionDrafts = parsed.suggestedCaptions.filter((c) => typeof c === 'string' && c.trim());
-          state.selectedCaptionIndex = 0;
-          state.finalCaption = state.captionDrafts[0];
-          if (btn) {
-            btn.disabled = false;
-            btn.textContent = '✓ Captions Updated from Your Edit';
-            setTimeout(() => { btn.textContent = '✨ Update Captions Based on My Edit'; }, 2200);
-          }
-          syncPostLoginAiStudio(true);
-          return;
-        }
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const detail = payload?.details ? ` — ${String(payload.details).slice(0, 120)}` : '';
+        throw new Error((payload?.error || `HTTP ${response.status}`) + detail);
       }
-    } catch (_) {}
 
-    state.captionDrafts = buildTailoredCaptionsFromText(editedStory);
-    state.selectedCaptionIndex = 0;
-    state.finalCaption = state.captionDrafts[0];
+      const parsed = payload?.audit || payload;
+      const newCaptions = Array.isArray(parsed?.suggestedCaptions)
+        ? parsed.suggestedCaptions.filter((c) => typeof c === 'string' && c.trim())
+        : [];
 
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = '✓ Captions Updated from Your Edit';
-      setTimeout(() => { btn.textContent = '✨ Update Captions Based on My Edit'; }, 2200);
+      if (!newCaptions.length) {
+        throw new Error('Worker returned empty caption list');
+      }
+
+      state.aiErrorReason = '';
+      state.captionDrafts = newCaptions;
+      state.selectedCaptionIndex = 0;
+      state.finalCaption = newCaptions[0];
+      if (state.aiAudit) {
+        state.aiAudit.detectedStory = editedStory;
+        state.aiAudit.suggestedCaptions = newCaptions;
+      }
+
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = '✓ Captions Updated from Your Edit';
+        setTimeout(() => { btn.textContent = '✨ Update Captions Based on My Edit'; }, 2200);
+      }
+      if (badge) badge.textContent = '✨ CAPTIONS UPDATED FROM YOUR EDIT';
+      syncPostLoginAiStudio(true);
+    } catch (err) {
+      state.aiErrorReason = err?.message || 'Caption rewrite failed';
+      if (badge) badge.textContent = `⚠️ REWRITE ERROR (${state.aiErrorReason})`;
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = '⚠️ Retry Updating Captions';
+        setTimeout(() => { btn.textContent = '✨ Update Captions Based on My Edit'; }, 2600);
+      }
     }
-    syncPostLoginAiStudio(true);
   }
 
   function syncPostLoginAiStudio(forceRender = false) {
@@ -453,9 +466,9 @@
     }
 
     if (badge) {
-      badge.textContent = (ai && ai.detectedStory)
-        ? '✨ AI DETECTED CONTEXT & CAPTIONS'
-        : `⚠️ AI FALLBACK ACTIVE (${state.aiErrorReason || 'Check Worker'})`;
+      badge.textContent = state.aiErrorReason
+        ? `⚠️ AI ISSUE (${state.aiErrorReason})`
+        : '✨ AI DETECTED CONTEXT & CAPTIONS';
     }
 
     if (!state.captionDrafts.length) {
@@ -711,7 +724,6 @@
     const frameCount = Math.min(8, Math.max(5, Math.ceil(dur / 8)));
     const framesBase64 = [];
 
-    // Use a dedicated offscreen <video> element so mobile browsers decode frames reliably
     const offVid = document.createElement('video');
     offVid.muted = true;
     offVid.playsInline = true;
@@ -747,7 +759,6 @@
 
     URL.revokeObjectURL(objUrl);
 
-    // Extract lightweight mono WAV audio (8kHz, up to 60s) so AI hears spoken dialogue
     let audioBase64 = null;
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
