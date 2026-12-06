@@ -7,84 +7,95 @@
 
   const LOADING_JOKES_AND_FACTS = [
     // Jokes — Creator life
-    '😄 Joke: Why did the influencer bring a ladder to the shoot? To reach new heights in engagement.',
-    '😄 Joke: A creator’s three stages of grief: "Why is the reach down?", "It’s the algorithm", and "I’ll just post a Reel."',
-    '😄 Joke: "I’m not unemployed; I’m a content creator." — Said every creator at every family function.',
-    '😄 Joke: Why don’t creators ever get lost? They always follow the trend.',
-    '😄 Joke: What’s a creator’s favourite exercise? Scrolling and pivoting to video.',
-    '😄 Joke: "Link in bio" is the modern "check your email".',
-    '😄 Joke: A creator posts at 3 AM because "that’s when the audience is most active." The audience is also them, refreshing.',
+    'Why did the influencer bring a ladder to the shoot? To reach new heights in engagement.',
+    'A creator\'s three stages of grief: "Why is the reach down?", "It\'s the algorithm," and "I\'ll just post a Reel."',
+    '"I\'m not unemployed, I\'m a content creator." Said at every family function.',
+    'Why don\'t creators ever get lost? They always follow the trend.',
+    '"Link in bio" is the modern "check your email."',
+    'A creator posts at 3 AM because "that\'s when the audience is most active." The audience is also them, refreshing.',
+    'Creator math: 1 minute of video = 6 hours of editing.',
+    '"Collab?" is the new "wanna hang out?"',
+    'Every creator has 4,000 photos on their phone and 3 usable ones.',
+    'The most hopeful sentence in the creator world: "This one might hit."',
 
     // Jokes — Agency life
-    '😄 Agency Joke: Client: "Can we make the logo bigger?" Designer: dies a little.',
-    '😄 Agency Joke: How many marketers does it take to change a lightbulb? Just one, but first we need a brief, three rounds of feedback, and alignment on the lightbulb’s brand voice.',
-    '😄 Agency Joke: Client: "I want it to go viral." Agency: "What’s the budget?" Client: "Viral."',
-    '😄 Agency Joke: "Quick call" in an agency means 90 minutes.',
-    '😄 Agency Joke: Why did the agency lose the pitch? The deck had 84 slides, and the client stopped at slide 3.',
-    '😄 Agency Joke: "Can you make it pop?" is the most common and least defined creative brief in history.',
-    '😄 Agency Joke: Account manager to creative team: "The client loved it, they just have a few small changes." The small changes: everything.',
-    '😄 Agency Joke: Agency motto: "We’ll circle back." Translation: we have not started.',
+    'Client: "Can we make the logo bigger?" Designer: dies a little.',
+    'How many marketers does it take to change a lightbulb? One, but first we need a brief, three rounds of feedback, and alignment on the lightbulb\'s brand voice.',
+    'Client: "I want it to go viral." Agency: "What\'s the budget?" Client: "Viral."',
+    '"Quick call" in an agency means 90 minutes.',
+    'Why did the agency lose the pitch? The deck had 84 slides and the client stopped at slide 3.',
+    '"Can you make it pop?" is the most common and least defined creative brief in history.',
+    'Account manager: "The client loved it, they just have a few small changes." The small changes: everything.',
+    'Agency motto: "We\'ll circle back." Translation: we haven\'t started.',
+    '"Final_v2_FINAL_actualfinal.pdf" is the real name of every deliverable.',
+    'Client feedback: "Make it more premium, but also affordable, but also fun, but also serious."',
+    'The weekend deadline: "Just a small tweak by Monday morning." Sent Friday at 6:59 PM.',
+    'Creative director\'s two modes: "I love it" and "Let\'s start over."',
 
     // Jokes — Social media managers
-    '😄 SMM Joke: Why did the social media manager cross the road? To get engagement on the other side.',
-    '😄 SMM Joke: SMM at 9 AM: "Content calendar is ready!" SMM at 9:05 AM: "Breaking news, delete everything."',
-    '😄 SMM Joke: Posting without a hashtag strategy is like shouting into the void. Posting with one is shouting into a slightly more organised void.',
-    '😄 SMM Joke: The most dangerous phrase in a brand team: "Let’s jump on this trend." (The trend is 3 weeks old.)',
-    '😄 SMM Joke: Brand Twitter/X admin to intern: "Never go viral for the wrong reasons." Intern: already typed the reply.',
+    'Why did the social media manager cross the road? To get engagement on the other side.',
+    'SMM at 9 AM: "Content calendar is ready!" SMM at 9:05 AM: "Breaking news, delete everything."',
+    'Posting with a hashtag strategy is like shouting into the void, but a slightly more organized void.',
+    'The most dangerous phrase in a brand team: "Let\'s jump on this trend." (The trend is 3 weeks old.)',
+    'Brand X admin to intern: "Never go viral for the wrong reasons." Intern: already typed the reply.',
+    'Comment section: where "first!" meets "link?" meets "this is why I unfollowed."',
+    '"Can you make a meme for us?" Said by a brand that has never seen a meme.',
+    'The SMM\'s job description: part writer, part designer, part therapist, part firefighter.',
 
-    // Jokes — Marketing & analytics
-    '😄 Marketing Joke: Marketing is the only field where "it depends" is a complete answer.',
-    '😄 Marketing Joke: Vanity metrics: they feel great and pay no bills.',
-    '😄 Marketing Joke: Why was the funnel sad? Everyone kept dropping off.',
-    '😄 Marketing Joke: A/B testing: when you’re too scared to make a decision, you ask the audience.',
-    '😄 Marketing Joke: Attribution is just everyone fighting over who gets credit for the sale.',
-    '😄 Marketing Joke: SEO experts never get lost. They always follow the keywords.',
-    '😄 Marketing Joke: "Organic reach" is now a myth, like unicorns and honest influencer discount codes.',
+    // Jokes — Marketing and analytics
+    'Marketing is the only field where "it depends" is a complete answer.',
+    'Vanity metrics feel great and pay no bills.',
+    'Why was the funnel sad? Everyone kept dropping off.',
+    'A/B testing: when you\'re too scared to decide, so you ask the audience.',
+    'Attribution is just everyone fighting over who gets credit for the sale.',
+    'SEO experts never get lost. They always follow the keywords.',
+    '"Organic reach" is now a myth, like unicorns and honest influencer discount codes.',
+    'Why did the CMO sit by the dashboard? Waiting for the numbers to go up.',
+    '"The campaign is performing well." Translation: we changed the metric we\'re measuring.',
 
     // Facts — Creator economy
-    '📊 Fact: The creator economy is widely estimated to be worth hundreds of billions of dollars, with Goldman Sachs projecting it to reach about $480 billion by 2027.',
-    '📊 Fact: Only a small fraction of creators earn a full-time living; most earn little or nothing from content alone.',
-    '📊 Fact: Influencer tiers are commonly defined as nano (1K–10K followers), micro (10K–100K), macro (10K–1M), and mega (1M+).',
-    '📊 Fact: Micro- and nano-influencers often have higher engagement rates than mega-influencers, which is why many brands prefer them.',
-    '📊 Fact: Influencer marketing as an industry has crossed roughly $20+ billion globally in recent years.',
-    '📊 Fact: MrBeast is the most-subscribed YouTuber in the world and has pioneered the high-investment, retention-focused video style.',
-    '📊 Fact: India has one of the world’s largest creator bases, driven by cheap data, short-video apps, and regional-language content.',
+    'Goldman Sachs projected the creator economy could reach about $480 billion by 2027.',
+    'Only a small fraction of creators earn a full-time living from content.',
+    'Influencer tiers are commonly: nano (1K-10K followers), micro (10K-100K), macro (100K-1M), mega (1M+).',
+    'Nano and micro influencers often have higher engagement rates than mega influencers.',
+    'MrBeast is the most-subscribed YouTuber in the world.',
+    'India has one of the world\'s largest creator bases, driven by cheap data and regional-language content.',
+    'Many creators now earn from multiple streams: brand deals, memberships, courses, merchandise, and affiliate links.',
 
     // Facts — Platforms
-    '📊 Fact: YouTube is the second-most-visited website in the world, after Google.',
-    '📊 Fact: Instagram launched in 2010 and was bought by Facebook for about $1 billion in 2012.',
-    '📊 Fact: LinkedIn was founded in 2002 and is the world’s largest professional network; Microsoft acquired it in 2016 for about $26 billion.',
-    '📊 Fact: Twitter was rebranded as X in July 2023.',
-    '📊 Fact: YouTube Shorts, Instagram Reels, and TikTok pushed short-form vertical video to the centre of nearly every platform’s strategy.',
-    '📊 Fact: The first YouTube video, "Me at the Zoo", was uploaded in 2005.',
-    '📊 Fact: Instagram Stories was inspired by Snapchat, which first introduced the format.',
-    '📊 Fact: TikTok (via ByteDance) has been banned in India since 2020, which helped boost Reels and Shorts there.',
+    'YouTube is the second-most-visited website in the world, after Google.',
+    'Instagram launched in 2010 and was acquired by Facebook for about $1 billion in 2012.',
+    'LinkedIn launched in 2003 and was acquired by Microsoft in 2016 for about $26 billion.',
+    'Twitter was rebranded as X in July 2023.',
+    'The first YouTube video, "Me at the zoo," was uploaded in 2005.',
+    'Snapchat pioneered Stories; Instagram adopted the format in 2016.',
+    'TikTok has been banned in India since 2020, which boosted Reels and Shorts there.',
+    'WhatsApp was acquired by Facebook in 2014 for about $19 billion.',
+    'Pinterest is often treated as a visual search engine more than a social network.',
 
     // Facts — Advertising and marketing
-    '📊 Fact: Google Ads, a pay-per-click model, generates the majority of Alphabet’s revenue.',
-    '📊 Fact: The first banner ad was published in 1994 on HotWired, and its click-through rate was reportedly around 44%.',
-    '📊 Fact: The classic "4 Ps" of marketing (Product, Price, Place, Promotion) were popularised by E. Jerome McCarthy in 1960.',
-    '📊 Fact: The AIDA model (Attention, Interest, Desire, Action) dates to the 1890s.',
-    '📊 Fact: Most users decide whether to keep watching a video within the first few seconds, which is why "the hook" matters so much.',
-    '📊 Fact: ROPO (Research Online, Purchase Offline) describes consumers who research digitally but buy in stores.',
-    '📊 Fact: The Hooked Model (Trigger, Action, Variable Reward, Investment) by Nir Eyal explains how habit-forming products work.',
-    '📊 Fact: Word of mouth is consistently rated one of the most trusted forms of advertising, which is the logic behind influencer marketing.',
-    '📊 Fact: Brand consistency across platforms is frequently cited as increasing revenue meaningfully.',
-    '📊 Fact: The Dollar Shave Club launch video (2012) cost about $4,500 and went viral, leading to a $1 billion acquisition by Unilever in 2016.',
+    'Google Ads generates the majority of Alphabet\'s revenue.',
+    'The first banner ad ran in 1994 on HotWired and reportedly had a very high click-through rate.',
+    'The 4 Ps of marketing were popularized by E. Jerome McCarthy in 1960.',
+    'Word of mouth is consistently rated among the most trusted forms of advertising.',
+    'The Dollar Shave Club launch video (2012) cost about $4,500 and the company was acquired by Unilever in 2016 for about $1 billion.',
+    'David Ogilvy is often called the "Father of Advertising."',
+    'Coca-Cola\'s "Share a Coke" campaign printed names on bottles and became a global personalization case study.',
+    'The Old Spice "The Man Your Man Could Smell Like" campaign (2010) is a classic example of viral brand video.',
 
     // Facts — Agency world
-    '📊 Fact: Big holding companies like WPP, Omnicom, Publicis, and IPG (now merging with Omnicom) dominate the global agency landscape.',
-    '📊 Fact: Ogilvy, DDB, and McCann are among the most famous legacy agencies; David Ogilvy is called the "Father of Advertising".',
-    '📊 Fact: Agencies earn through retainers, project fees, performance-based fees, and sometimes commissions on media spend.',
-    '📊 Fact: Many brands now use in-house teams or hybrid models alongside agencies.',
-    '📊 Fact: Pitches are often unpaid, which is a long-running controversy in the industry.',
+    'WPP, Omnicom, Publicis, and IPG have dominated the global agency landscape.',
+    'Agencies earn through retainers, project fees, performance fees, and sometimes media commissions.',
+    'Unpaid pitching is a long-running controversy in the industry.',
+    'Many brands now run in-house teams or hybrid models alongside agencies.',
 
-    // Facts — Platform behaviour
-    '📊 Fact: Algorithms on most platforms prioritise watch time, shares, and saves over likes.',
-    '📊 Fact: Posting consistently usually matters more than posting at "perfect" times.',
-    '📊 Fact: User-generated content (UGC) is often cheaper and more trusted than polished brand content.',
-    '📊 Fact: Captions, subtitles, and sound-off viewing are important since a large share of videos are watched on mute.',
-    '📊 Fact: The FTC (US) and ASCI (India) require influencers to clearly disclose paid partnerships, such as using #ad or #sponsored.'
+    // Facts — Platform behavior
+    'Most algorithms favor watch time, shares, and saves over likes.',
+    'Consistency generally matters more than posting at "perfect" times.',
+    'UGC (user-generated content) is often cheaper and more trusted than polished brand content.',
+    'A large share of social video is watched with the sound off, so captions matter.',
+    'The FTC (US) and ASCI (India) require influencers to clearly disclose paid partnerships.',
+    'The first few seconds of a video decide whether most viewers stay, which is why "the hook" matters.'
   ];
 
   const RATIO_SPECS = {
@@ -106,21 +117,15 @@
     currentSlide: 0,
     resolution: '',
     duration: 0,
-
-    // AI Pre-Flight Audit Result
     aiAudit: null,
     aiScanInProgress: false,
     aiScanComplete: false,
     detectedFormatLabel: 'AI Auto-Detected Reel',
     detectedRatioLabel: '9:16',
-
-    // Editable Video Story & Dynamic Captions
     videoStory: '',
     captionDrafts: [],
     selectedCaptionIndex: 0,
     finalCaption: '',
-
-    // Local visual + UI zone + audio metrics
     videoInsights: {
       hookDelta: null,
       midRetentionDelta: null,
@@ -140,15 +145,11 @@
       audioEnergyLabel: 'Unknown audio',
       audioDropLate: false
     },
-
     capturedFrameDataUrl: null,
-
-    // Multi-Screenshot Trial Reel Insights (Up to 5 screenshots)
     trialScreenshots: [],
     trialSkipRate: null,
     trialWatchSec: null,
     trialDiagnosisResult: null,
-
     ratio: '9:16',
     cleanExport: true,
     dmTrigger: false,
@@ -165,19 +166,21 @@
   let funFactTimer = null;
 
   const $ = (id) => document.getElementById(id);
+  const on = (id, event, handler, opts) => {
+    const el = $(id);
+    if (el) el.addEventListener(event, handler, opts);
+  };
+
   const videoEl = $('previewVideo');
   const imageEl = $('previewImage');
   const deviceShell = $('deviceShell');
   const analysisCanvas = $('analysisCanvas');
-  const ctx = analysisCanvas.getContext('2d', { willReadFrequently: true });
+  const ctx = analysisCanvas ? analysisCanvas.getContext('2d', { willReadFrequently: true }) : null;
 
   function getSavedUser() {
     try { return JSON.parse(localStorage.getItem(USER_AUTH_KEY)); } catch (_) { return null; }
   }
 
-  // ==========================================================
-  // CROSS-SESSION CREATOR LEARNING MEMORY (PER SIGNED-IN USER)
-  // ==========================================================
   function getCreatorLearningHistory() {
     try {
       const user = getSavedUser();
@@ -239,9 +242,6 @@
     btn.addEventListener('click', () => setTheme(btn.dataset.themeVal));
   });
 
-  // ==========================================================
-  // FISHER-YATES SHUFFLE FOR RANDOMIZED JOKES & FACTS
-  // ==========================================================
   function getShuffledDeck(arr) {
     const copy = arr.slice();
     for (let i = copy.length - 1; i > 0; i--) {
@@ -285,9 +285,6 @@
     }
   }
 
-  // ==========================================================
-  // STEP 1 CONTINUE BUTTON STATE (LOCKED DURING AI SCAN -> GREEN WHEN DONE)
-  // ==========================================================
   function updateStep1ContinueButton() {
     const btn = $('proceedFromStep1Btn');
     if (!btn) return;
@@ -311,9 +308,6 @@
     btn.textContent = '✓ AI Scan Complete — Open Live Preview & Captions →';
   }
 
-  // ==========================================================
-  // DYNAMIC CAPTION GENERATOR (REACTS TO USER'S STORY EDITS)
-  // ==========================================================
   function buildTailoredCaptionsFromText(storyText) {
     const raw = (storyText || '').trim();
     const lower = raw.toLowerCase();
@@ -440,8 +434,8 @@
     }
 
     if (state.aiScanInProgress) {
-      badge.textContent = '🤖 AI DIRECTOR WATCHING FRAMES & LISTENING TO AUDIO...';
-      if (!storyInput.value.trim()) {
+      if (badge) badge.textContent = '🤖 AI DIRECTOR WATCHING FRAMES & LISTENING TO AUDIO...';
+      if (storyInput && !storyInput.value.trim()) {
         storyInput.placeholder = 'AI is watching your video and drafting your video summary & Instagram captions...';
       }
       return;
@@ -454,7 +448,7 @@
         : `${state.duration ? state.duration.toFixed(1) + 's ' : ''}${state.detectedFormatLabel} (${state.ratio}) filmed in ${state.videoInsights.lightingLabel.toLowerCase()}.`;
     }
 
-    badge.textContent = '✨ AI DETECTED CONTEXT & CAPTIONS';
+    if (badge) badge.textContent = '✨ AI DETECTED CONTEXT & CAPTIONS';
 
     if (!state.captionDrafts.length) {
       state.captionDrafts = (ai && Array.isArray(ai.suggestedCaptions) && ai.suggestedCaptions.length > 0)
@@ -462,36 +456,38 @@
         : buildTailoredCaptionsFromText(state.videoStory);
     }
 
-    if (document.activeElement !== storyInput) {
+    if (storyInput && document.activeElement !== storyInput) {
       storyInput.value = state.videoStory;
     }
     if ($('trialStoryInput') && document.activeElement !== $('trialStoryInput')) {
       $('trialStoryInput').value = state.videoStory;
     }
 
-    pillsWrap.innerHTML = '';
-    state.captionDrafts.forEach((draftText, idx) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'draft-pill' + (idx === state.selectedCaptionIndex ? ' active' : '');
-      btn.textContent = `Draft ${idx + 1}`;
-      btn.addEventListener('click', () => {
-        state.selectedCaptionIndex = idx;
-        state.finalCaption = draftText;
-        captionBox.value = draftText;
-        if (livePhoneCap) {
-          livePhoneCap.textContent = draftText.split('\n')[0].slice(0, 95) + (draftText.length > 95 ? '...' : '');
-        }
-        syncPostLoginAiStudio(true);
+    if (pillsWrap) {
+      pillsWrap.innerHTML = '';
+      state.captionDrafts.forEach((draftText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'draft-pill' + (idx === state.selectedCaptionIndex ? ' active' : '');
+        btn.textContent = `Draft ${idx + 1}`;
+        btn.addEventListener('click', () => {
+          state.selectedCaptionIndex = idx;
+          state.finalCaption = draftText;
+          if (captionBox) captionBox.value = draftText;
+          if (livePhoneCap) {
+            livePhoneCap.textContent = draftText.split('\n')[0].slice(0, 95) + (draftText.length > 95 ? '...' : '');
+          }
+          syncPostLoginAiStudio(true);
+        });
+        pillsWrap.appendChild(btn);
       });
-      pillsWrap.appendChild(btn);
-    });
+    }
 
     if (!state.finalCaption && state.captionDrafts[0]) {
       state.finalCaption = state.captionDrafts[0];
     }
 
-    if (forceRender || document.activeElement !== captionBox) {
+    if (captionBox && (forceRender || document.activeElement !== captionBox)) {
       captionBox.value = state.finalCaption;
     }
 
@@ -501,62 +497,58 @@
     }
   }
 
-  if ($('aiDetectedStoryInput')) {
-    $('aiDetectedStoryInput').addEventListener('input', (e) => {
-      state.videoStory = e.target.value;
-      if ($('trialStoryInput')) $('trialStoryInput').value = state.videoStory;
-    });
-  }
+  on('aiDetectedStoryInput', 'input', (e) => {
+    state.videoStory = e.target.value;
+    if ($('trialStoryInput')) $('trialStoryInput').value = state.videoStory;
+  });
 
-  if ($('updateCaptionsFromEditBtn')) {
-    $('updateCaptionsFromEditBtn').addEventListener('click', refreshCaptionsFromEditedStory);
-  }
+  on('updateCaptionsFromEditBtn', 'click', refreshCaptionsFromEditedStory);
 
-  if ($('editableCaptionBox')) {
-    $('editableCaptionBox').addEventListener('input', (e) => {
-      state.finalCaption = e.target.value;
-      state.captionDrafts[state.selectedCaptionIndex] = e.target.value;
-      const livePhoneCap = $('livePreviewCaptionText');
-      if (livePhoneCap) {
-        const firstLine = state.finalCaption.split('\n')[0] || 'Keep faces & subtitles above this shaded zone.';
-        livePhoneCap.textContent = firstLine.slice(0, 95) + (firstLine.length > 95 ? '...' : '');
-      }
-    });
-  }
+  on('editableCaptionBox', 'input', (e) => {
+    state.finalCaption = e.target.value;
+    state.captionDrafts[state.selectedCaptionIndex] = e.target.value;
+    const livePhoneCap = $('livePreviewCaptionText');
+    if (livePhoneCap) {
+      const firstLine = state.finalCaption.split('\n')[0] || 'Keep faces & subtitles above this shaded zone.';
+      livePhoneCap.textContent = firstLine.slice(0, 95) + (firstLine.length > 95 ? '...' : '');
+    }
+  });
 
-  if ($('copyCaptionBtn')) {
-    $('copyCaptionBtn').addEventListener('click', async () => {
-      const text = $('editableCaptionBox').value.trim();
-      if (!text) return;
-      try {
-        await navigator.clipboard.writeText(text);
+  on('copyCaptionBtn', 'click', async () => {
+    const box = $('editableCaptionBox');
+    const text = box ? box.value.trim() : '';
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      if ($('copyCaptionBtn')) {
         $('copyCaptionBtn').textContent = '✓ Copied!';
         setTimeout(() => { $('copyCaptionBtn').textContent = 'Copy Caption'; }, 1600);
-      } catch (_) {}
-    });
-  }
+      }
+    } catch (_) {}
+  });
 
-  // ==========================================================
-  // VIEW ROUTER
-  // ==========================================================
   function showView(viewId) {
     ['viewPreStep', 'viewStep1', 'viewStep2', 'viewStep3', 'viewStep4'].forEach((id) => {
-      $(id).hidden = id !== viewId;
+      const el = $(id);
+      if (el) el.hidden = id !== viewId;
     });
 
     const stepper = $('mainStepperBar');
-    if (viewId === 'viewPreStep' || state.entryMode === 'trial-direct') {
-      stepper.hidden = true;
-    } else {
-      stepper.hidden = false;
-      const map = { viewStep1: 1, viewStep2: 2, viewStep3: 3, viewStep4: 4 };
-      const current = map[viewId] || 1;
-      ['navStep1', 'navStep2', 'navStep3', 'navStep4'].forEach((navId, idx) => {
-        const el = $(navId);
-        const num = idx + 1;
-        el.classList.toggle('active', num === current);
-        el.classList.toggle('done', num < current);
-      });
+    if (stepper) {
+      if (viewId === 'viewPreStep' || state.entryMode === 'trial-direct') {
+        stepper.hidden = true;
+      } else {
+        stepper.hidden = false;
+        const map = { viewStep1: 1, viewStep2: 2, viewStep3: 3, viewStep4: 4 };
+        const current = map[viewId] || 1;
+        ['navStep1', 'navStep2', 'navStep3', 'navStep4'].forEach((navId, idx) => {
+          const el = $(navId);
+          if (!el) return;
+          const num = idx + 1;
+          el.classList.toggle('active', num === current);
+          el.classList.toggle('done', num < current);
+        });
+      }
     }
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -566,7 +558,7 @@
     }
 
     if (viewId === 'viewStep2') {
-      if (state.mediaType === 'video') {
+      if (state.mediaType === 'video' && videoEl) {
         videoEl.play().catch(() => {});
       }
       syncPostLoginAiStudio(true);
@@ -574,22 +566,26 @@
 
     if (viewId === 'viewStep3') {
       const report = buildDetailedAudit();
-      $('finalScoreValue').textContent = report.score;
+      if ($('finalScoreValue')) $('finalScoreValue').textContent = report.score;
       const badge = $('finalScoreBadge');
-      if (report.score >= 80) {
-        badge.textContent = report.poweredByAi ? 'AI Video & Audio Verified' : 'Strong Retention Setup';
-        badge.className = 'status-pill';
-      } else {
-        badge.textContent = report.poweredByAi ? 'AI Actionable Tweaks Found' : 'High-Impact Tweaks Found';
-        badge.className = 'status-pill warn';
+      if (badge) {
+        if (report.score >= 80) {
+          badge.textContent = report.poweredByAi ? 'AI Video & Audio Verified' : 'Strong Retention Setup';
+          badge.className = 'status-pill';
+        } else {
+          badge.textContent = report.poweredByAi ? 'AI Actionable Tweaks Found' : 'High-Impact Tweaks Found';
+          badge.className = 'status-pill warn';
+        }
       }
     }
 
     if (viewId === 'viewStep4') {
-      $('directTrialMediaBlock').hidden = state.hasUploadedFile;
-      $('step4BadgeTag').textContent = state.entryMode === 'trial-direct'
-        ? 'TRIAL INSIGHTS LAB'
-        : 'STEP 4 OF 4 • TRIAL INSIGHTS LAB';
+      if ($('directTrialMediaBlock')) $('directTrialMediaBlock').hidden = state.hasUploadedFile;
+      if ($('step4BadgeTag')) {
+        $('step4BadgeTag').textContent = state.entryMode === 'trial-direct'
+          ? 'TRIAL INSIGHTS LAB'
+          : 'STEP 4 OF 4 • TRIAL INSIGHTS LAB';
+      }
       syncCreatorMemoryBanner();
       if (state.videoStory && $('trialStoryInput') && !$('trialStoryInput').value.trim()) {
         $('trialStoryInput').value = state.videoStory;
@@ -597,18 +593,17 @@
     }
   }
 
-  $('brandHomeBtn').addEventListener('click', () => {
+  on('brandHomeBtn', 'click', () => {
     state.entryMode = 'prestep';
     showView('viewPreStep');
   });
 
-  $('backToPreStepBtn').addEventListener('click', () => {
+  on('backToPreStepBtn', 'click', () => {
     state.entryMode = 'prestep';
     showView('viewPreStep');
   });
 
-  // PRE-STEP GATE: BOTH OPTIONS REQUIRE SIGN-IN / REGISTRATION FIRST
-  $('chooseMainFlowBtn').addEventListener('click', () => {
+  on('chooseMainFlowBtn', 'click', () => {
     state.entryMode = 'main';
     if (state.sessionUnlocked) {
       showView('viewStep1');
@@ -618,7 +613,7 @@
     }
   });
 
-  $('chooseTrialFlowBtn').addEventListener('click', () => {
+  on('chooseTrialFlowBtn', 'click', () => {
     state.entryMode = 'trial-direct';
     if (state.sessionUnlocked) {
       showView('viewStep4');
@@ -628,28 +623,24 @@
     }
   });
 
-  // ==========================================================
-  // AUTO RATIO & TOGGLES
-  // ==========================================================
   function setRatio(ratio) {
     state.ratio = ratio;
     state.detectedRatioLabel = ratio;
     const spec = RATIO_SPECS[ratio] || RATIO_SPECS['9:16'];
-    deviceShell.className = 'device-shell ' + spec.cls;
+    if (deviceShell) deviceShell.className = 'device-shell ' + spec.cls;
 
-    if ((ratio === '4:5' || ratio === '1:1') && state.overlayMode === 'safe') {
-      $('gridCropGuide').hidden = false;
-    } else if (state.overlayMode !== 'grid') {
-      $('gridCropGuide').hidden = true;
+    if ($('gridCropGuide')) {
+      if ((ratio === '4:5' || ratio === '1:1') && state.overlayMode === 'safe') {
+        $('gridCropGuide').hidden = false;
+      } else if (state.overlayMode !== 'grid') {
+        $('gridCropGuide').hidden = true;
+      }
     }
   }
 
-  $('cleanExportToggle').addEventListener('change', (e) => { state.cleanExport = e.target.checked; });
-  $('dmTriggerToggle').addEventListener('change', (e) => { state.dmTrigger = e.target.checked; });
+  on('cleanExportToggle', 'change', (e) => { state.cleanExport = e.target.checked; });
+  on('dmTriggerToggle', 'change', (e) => { state.dmTrigger = e.target.checked; });
 
-  // ==========================================================
-  // FAST MULTI-FRAME + AUDIO EXTRACTOR (HANDLES 60s–90s VIDEOS IN <2s)
-  // ==========================================================
   function fileToBase64(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -664,35 +655,37 @@
   }
 
   async function extractStoryboardAndAudio(file) {
-    const dur = Math.max(1, videoEl.duration || 1);
-    const frameCount = Math.min(12, Math.max(6, Math.ceil(dur / 5))); // 1 frame every ~5s up to 12 frames
+    const dur = Math.max(1, (videoEl && videoEl.duration) || 1);
+    const frameCount = Math.min(8, Math.max(5, Math.ceil(dur / 8)));
     const framesBase64 = [];
 
-    const snapCanvas = document.createElement('canvas');
-    const targetW = 360;
-    const aspect = (videoEl.videoHeight || 1920) / Math.max(1, videoEl.videoWidth || 1080);
-    snapCanvas.width = targetW;
-    snapCanvas.height = Math.round(targetW * aspect);
-    const sCtx = snapCanvas.getContext('2d');
+    if (videoEl) {
+      const snapCanvas = document.createElement('canvas');
+      const targetW = 320;
+      const aspect = (videoEl.videoHeight || 1920) / Math.max(1, videoEl.videoWidth || 1080);
+      snapCanvas.width = targetW;
+      snapCanvas.height = Math.round(targetW * aspect);
+      const sCtx = snapCanvas.getContext('2d');
 
-    for (let i = 0; i < frameCount; i++) {
-      const t = Math.min(dur - 0.15, (i / Math.max(1, frameCount - 1)) * (dur - 0.2) + 0.1);
-      await new Promise((resolve) => {
-        videoEl.currentTime = Math.max(0.05, t);
-        videoEl.onseeked = () => {
-          sCtx.drawImage(videoEl, 0, 0, snapCanvas.width, snapCanvas.height);
-          const dataUrl = snapCanvas.toDataURL('image/jpeg', 0.68);
-          framesBase64.push({
-            timestamp: `${t.toFixed(1)}s`,
-            data: dataUrl.split(',')[1] || ''
-          });
-          resolve();
-        };
-      });
+      for (let i = 0; i < frameCount; i++) {
+        const t = Math.min(dur - 0.15, (i / Math.max(1, frameCount - 1)) * (dur - 0.2) + 0.1);
+        await new Promise((resolve) => {
+          videoEl.currentTime = Math.max(0.05, t);
+          videoEl.onseeked = () => {
+            sCtx.drawImage(videoEl, 0, 0, snapCanvas.width, snapCanvas.height);
+            const dataUrl = snapCanvas.toDataURL('image/jpeg', 0.65);
+            framesBase64.push({
+              timestamp: `${t.toFixed(1)}s`,
+              data: dataUrl.split(',')[1] || ''
+            });
+            resolve();
+          };
+        });
+      }
+      videoEl.currentTime = 0;
     }
-    videoEl.currentTime = 0;
 
-    // Extract lightweight mono WAV audio (12kHz, up to 65s = ~1.5MB max) so AI hears every word
+    // Extract lightweight mono WAV audio (8kHz, up to 60s = ~960KB max) so AI hears every spoken word
     let audioBase64 = null;
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -702,8 +695,8 @@
         const decoded = await audioCtx.decodeAudioData(rawBuf);
         audioCtx.close().catch(() => {});
 
-        const targetRate = 12000;
-        const maxSamples = Math.min(decoded.length, decoded.sampleRate * 65);
+        const targetRate = 8000;
+        const maxSamples = Math.min(decoded.length, decoded.sampleRate * 60);
         const step = decoded.sampleRate / targetRate;
         const outLen = Math.floor(maxSamples / step);
         const chan = decoded.getChannelData(0);
@@ -715,7 +708,7 @@
         writeStr(0, 'RIFF');
         view.setUint32(4, 36 + outLen * 2, true);
         writeStr(8, 'WAVE');
-        writeStr(12, 'fmt ');
+        view.setUint32(12, 'fmt ');
         view.setUint32(16, 16, true);
         view.setUint16(20, 1, true);
         view.setUint16(22, 1, true);
@@ -802,15 +795,15 @@
         body: JSON.stringify(requestPayload)
       });
 
+      const payload = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(`Worker HTTP ${response.status}`);
+        throw new Error(payload?.error || `Worker HTTP ${response.status}`);
       }
 
-      const payload = await response.json();
       const parsed = payload && payload.audit ? payload.audit : payload;
 
       if (!parsed || typeof parsed !== 'object' || !parsed.detectedStory) {
-        throw new Error('Empty or filtered AI response');
+        throw new Error('Empty AI audit response');
       }
 
       const extractedCaptions = Array.isArray(parsed.suggestedCaptions)
@@ -822,7 +815,7 @@
       }
 
       state.aiAudit = {
-        overallScore: typeof parsed.overallScore === 'number' ? Math.max(15, Math.min(100, Math.round(parsed.overallScore))) : 80,
+        overallScore: typeof parsed.overallScore === 'number' ? Math.max(0, Math.min(100, Math.round(parsed.overallScore))) : 80,
         detectedFormat: state.detectedFormatLabel,
         detectedStory: parsed.detectedStory.trim(),
         suggestedCaptions: extractedCaptions,
@@ -844,10 +837,10 @@
         scanText.textContent = `✓ AI Video & Audio Audit Complete • Score: ${state.aiAudit.overallScore}/100`;
         stopLoadingFunFacts(`Detected: ${state.detectedFormatLabel} (${state.ratio}) — Tap the green button below to continue!`);
       }
-    } catch (_) {
+    } catch (err) {
       state.aiAudit = null;
       if (scanText) {
-        scanText.textContent = '✓ Visual & Safe-Zone Scan Complete';
+        scanText.textContent = `⚠️ AI Fallback (${err.message || 'Worker unavailable'})`;
         stopLoadingFunFacts(`Detected: ${state.detectedFormatLabel} (${state.ratio}) — Tap the green button below to continue!`);
       }
     } finally {
@@ -858,9 +851,6 @@
     }
   }
 
-  // ==========================================================
-  // VISUAL PACING, UI COLLISION & AUDIO ENGINE
-  // ==========================================================
   function detectClosestRatio(w, h) {
     const r = w / h;
     const targets = [
@@ -884,6 +874,9 @@
   }
 
   function inspectFramePixels(imgData) {
+    if (!analysisCanvas) {
+      return { avgLuma: 120, lightingLabel: 'Balanced exposure', warmthLabel: 'Neutral tones', onScreenTextDetected: false, uiCollisionRisk: false };
+    }
     const w = analysisCanvas.width;
     const h = analysisCanvas.height;
     let lumaSum = 0;
@@ -1010,6 +1003,11 @@
   }
 
   async function deepAnalyzeVideo(file) {
+    if (!videoEl || !ctx || !analysisCanvas) {
+      await runAiMediaAudit(file);
+      return;
+    }
+
     const dur = videoEl.duration || 1;
     await inspectFullAudioTrack(file);
 
@@ -1098,7 +1096,7 @@
     await runAiMediaAudit(file);
   }
 
-  function handleUploadedMediaFiles(files, triggeredFromTrialStep = false) {
+  function handleUploadedMediaFiles(files) {
     if (!files.length) return;
     const first = files[0];
     state.hasUploadedFile = true;
@@ -1113,40 +1111,41 @@
 
     updateStep1ContinueButton();
 
-    $('dropZone').classList.add('has-file');
-    $('step1ValidationError').hidden = true;
+    if ($('dropZone')) $('dropZone').classList.add('has-file');
+    if ($('step1ValidationError')) $('step1ValidationError').hidden = true;
 
     if (first.type.startsWith('video/')) {
       state.mediaType = 'video';
       state.detectedFormatLabel = 'Short-Form Video Reel';
       state.slides = [];
       state.currentSlide = 0;
-      $('carouselHud').hidden = true;
-      $('swipeTestBtn').hidden = true;
-      imageEl.hidden = true;
-      videoEl.hidden = false;
+      if ($('carouselHud')) $('carouselHud').hidden = true;
+      if ($('swipeTestBtn')) $('swipeTestBtn').hidden = true;
+      if (imageEl) imageEl.hidden = true;
+      if (videoEl) {
+        videoEl.hidden = false;
+        const url = URL.createObjectURL(first);
+        videoEl.src = url;
+        videoEl.muted = state.muted;
 
-      const url = URL.createObjectURL(first);
-      videoEl.src = url;
-      videoEl.muted = state.muted;
-
-      videoEl.onloadedmetadata = () => {
-        const w = videoEl.videoWidth;
-        const h = videoEl.videoHeight;
-        state.resolution = `${w} × ${h} px`;
-        state.duration = videoEl.duration || 0;
-        const detectedR = detectClosestRatio(w, h);
-        $('uploadTitleText').textContent = `✓ Video Uploaded: ${first.name}`;
-        $('uploadSubText').textContent = `${w}×${h} (${detectedR}) • ${state.duration.toFixed(1)} seconds`;
-        if ($('trialVideoTitleText')) {
-          $('trialVideoTitleText').textContent = `✓ Trial Reel Attached: ${first.name}`;
-          $('trialVideoSubText').textContent = `${w}×${h} (${detectedR}) • ${state.duration.toFixed(1)}s`;
-          $('trialVideoDropZone').classList.add('has-file');
-        }
-        setRatio(detectedR);
-        syncPostLoginAiStudio();
-        deepAnalyzeVideo(first);
-      };
+        videoEl.onloadedmetadata = () => {
+          const w = videoEl.videoWidth;
+          const h = videoEl.videoHeight;
+          state.resolution = `${w} × ${h} px`;
+          state.duration = videoEl.duration || 0;
+          const detectedR = detectClosestRatio(w, h);
+          if ($('uploadTitleText')) $('uploadTitleText').textContent = `✓ Video Uploaded: ${first.name}`;
+          if ($('uploadSubText')) $('uploadSubText').textContent = `${w}×${h} (${detectedR}) • ${state.duration.toFixed(1)} seconds`;
+          if ($('trialVideoTitleText')) {
+            $('trialVideoTitleText').textContent = `✓ Trial Reel Attached: ${first.name}`;
+            if ($('trialVideoSubText')) $('trialVideoSubText').textContent = `${w}×${h} (${detectedR}) • ${state.duration.toFixed(1)}s`;
+            if ($('trialVideoDropZone')) $('trialVideoDropZone').classList.add('has-file');
+          }
+          setRatio(detectedR);
+          syncPostLoginAiStudio();
+          deepAnalyzeVideo(first);
+        };
+      }
     } else if (first.type.startsWith('image/')) {
       const imgs = files.filter((f) => f.type.startsWith('image/')).slice(0, 20);
       state.mediaType = 'carousel';
@@ -1155,19 +1154,21 @@
       state.currentSlide = 0;
       state.duration = 0;
       state.videoInsights.timelineCurve = [];
-      videoEl.pause();
-      videoEl.hidden = true;
-      imageEl.hidden = false;
+      if (videoEl) {
+        videoEl.pause();
+        videoEl.hidden = true;
+      }
+      if (imageEl) imageEl.hidden = false;
 
-      $('uploadTitleText').textContent = `✓ ${imgs.length} Photo(s) Uploaded`;
-      $('uploadSubText').textContent = imgs.length > 1 ? 'Multi-slide carousel loaded' : imgs[0].name;
+      if ($('uploadTitleText')) $('uploadTitleText').textContent = `✓ ${imgs.length} Photo(s) Uploaded`;
+      if ($('uploadSubText')) $('uploadSubText').textContent = imgs.length > 1 ? 'Multi-slide carousel loaded' : imgs[0].name;
 
       if (imgs.length > 1) {
-        $('carouselHud').hidden = false;
-        $('swipeTestBtn').hidden = false;
+        if ($('carouselHud')) $('carouselHud').hidden = false;
+        if ($('swipeTestBtn')) $('swipeTestBtn').hidden = false;
       } else {
-        $('carouselHud').hidden = true;
-        $('swipeTestBtn').hidden = true;
+        if ($('carouselHud')) $('carouselHud').hidden = true;
+        if ($('swipeTestBtn')) $('swipeTestBtn').hidden = true;
       }
       showSlide(0);
       syncPostLoginAiStudio();
@@ -1175,14 +1176,14 @@
     }
   }
 
-  $('mediaInput').addEventListener('change', (e) => handleUploadedMediaFiles(Array.from(e.target.files || []), false));
-  $('trialDirectVideoInput').addEventListener('change', (e) => handleUploadedMediaFiles(Array.from(e.target.files || []), true));
+  on('mediaInput', 'change', (e) => handleUploadedMediaFiles(Array.from(e.target.files || [])));
+  on('trialDirectVideoInput', 'change', (e) => handleUploadedMediaFiles(Array.from(e.target.files || [])));
 
   function showSlide(idx) {
-    if (!state.slides.length) return;
+    if (!state.slides.length || !imageEl) return;
     state.currentSlide = (idx + state.slides.length) % state.slides.length;
     imageEl.src = state.slides[state.currentSlide].url;
-    $('slideCounterPill').textContent = `${state.currentSlide + 1} / ${state.slides.length}`;
+    if ($('slideCounterPill')) $('slideCounterPill').textContent = `${state.currentSlide + 1} / ${state.slides.length}`;
 
     imageEl.onload = () => {
       if (state.currentSlide === 0) {
@@ -1190,31 +1191,28 @@
         const h = imageEl.naturalHeight;
         state.resolution = `${w} × ${h} px`;
         setRatio(detectClosestRatio(w, h));
-        ctx.drawImage(imageEl, 0, 0, analysisCanvas.width, analysisCanvas.height);
-        const imgData = ctx.getImageData(0, 0, analysisCanvas.width, analysisCanvas.height).data;
-        state.capturedFrameDataUrl = analysisCanvas.toDataURL('image/jpeg', 0.85);
-        const meta = inspectFramePixels(imgData);
-        state.videoInsights.lightingLabel = meta.lightingLabel;
-        state.videoInsights.warmthLabel = meta.warmthLabel;
-        state.videoInsights.onScreenTextDetected = meta.onScreenTextDetected;
-        state.videoInsights.uiCollisionRisk = meta.uiCollisionRisk;
+        if (ctx && analysisCanvas) {
+          ctx.drawImage(imageEl, 0, 0, analysisCanvas.width, analysisCanvas.height);
+          const imgData = ctx.getImageData(0, 0, analysisCanvas.width, analysisCanvas.height).data;
+          state.capturedFrameDataUrl = analysisCanvas.toDataURL('image/jpeg', 0.85);
+          const meta = inspectFramePixels(imgData);
+          state.videoInsights.lightingLabel = meta.lightingLabel;
+          state.videoInsights.warmthLabel = meta.warmthLabel;
+          state.videoInsights.onScreenTextDetected = meta.onScreenTextDetected;
+          state.videoInsights.uiCollisionRisk = meta.uiCollisionRisk;
+        }
         syncPostLoginAiStudio();
       }
     };
   }
 
-  // ==========================================================
-  // MULTI-SCREENSHOT UPLOAD HANDLER FOR TRIAL REEL INSIGHTS (1 TO 5 SS)
-  // ==========================================================
   function renderTrialScreenshotsGrid() {
     const grid = $('trialScreenshotsPreviewGrid');
     const countChip = $('trialScreenshotCountChip');
     const labelEl = $('trialScreenshotLabel');
     const dropZone = $('trialScreenDropZone');
 
-    if (countChip) {
-      countChip.textContent = `${state.trialScreenshots.length} / 5 added`;
-    }
+    if (countChip) countChip.textContent = `${state.trialScreenshots.length} / 5 added`;
 
     if (!state.trialScreenshots.length) {
       if (grid) grid.hidden = true;
@@ -1250,7 +1248,7 @@
     }
   }
 
-  $('trialScreenshotInput').addEventListener('change', async (e) => {
+  on('trialScreenshotInput', 'change', async (e) => {
     const incoming = Array.from(e.target.files || []).filter((f) => f.type.startsWith('image/'));
     if (!incoming.length) return;
 
@@ -1273,25 +1271,26 @@
     renderTrialScreenshotsGrid();
   });
 
-  // ==========================================================
-  // STEP 1 -> STEP 2 PREVIEW & AI CAPTIONS
-  // ==========================================================
   const gateModal = $('gateModal');
   const loginView = $('loginView');
   const registerForm = $('registerForm');
 
-  $('proceedFromStep1Btn').addEventListener('click', () => {
+  on('proceedFromStep1Btn', 'click', () => {
     if (!state.hasUploadedFile) {
-      $('step1ValidationError').textContent = 'Please upload your video or photo(s) first before continuing.';
-      $('step1ValidationError').hidden = false;
+      if ($('step1ValidationError')) {
+        $('step1ValidationError').textContent = 'Please upload your video or photo(s) first before continuing.';
+        $('step1ValidationError').hidden = false;
+      }
       return;
     }
     if (state.aiScanInProgress || !state.aiScanComplete) {
-      $('step1ValidationError').textContent = 'Please wait a moment while our AI finishes analyzing your video.';
-      $('step1ValidationError').hidden = false;
+      if ($('step1ValidationError')) {
+        $('step1ValidationError').textContent = 'Please wait a moment while our AI finishes analyzing your video.';
+        $('step1ValidationError').hidden = false;
+      }
       return;
     }
-    $('step1ValidationError').hidden = true;
+    if ($('step1ValidationError')) $('step1ValidationError').hidden = true;
 
     if (state.sessionUnlocked) {
       showView('viewStep2');
@@ -1303,30 +1302,30 @@
 
   function openGateModal(titleText) {
     const savedUser = getSavedUser();
-    gateModal.hidden = false;
-    $('gateStepTag').textContent = 'SIGN IN';
-    $('gateModalTitle').textContent = titleText || 'Sign In to Continue';
-    loginView.hidden = false;
-    registerForm.hidden = true;
-    $('loginEmailInput').value = savedUser ? (savedUser.email || '') : '';
-    $('loginPasswordInput').value = '';
-    $('loginErrorText').hidden = true;
+    if (gateModal) gateModal.hidden = false;
+    if ($('gateStepTag')) $('gateStepTag').textContent = 'SIGN IN';
+    if ($('gateModalTitle')) $('gateModalTitle').textContent = titleText || 'Sign In to Continue';
+    if (loginView) loginView.hidden = false;
+    if (registerForm) registerForm.hidden = true;
+    if ($('loginEmailInput')) $('loginEmailInput').value = savedUser ? (savedUser.email || '') : '';
+    if ($('loginPasswordInput')) $('loginPasswordInput').value = '';
+    if ($('loginErrorText')) $('loginErrorText').hidden = true;
   }
 
   function showRegisterStep(stepNum) {
-    loginView.hidden = true;
-    registerForm.hidden = false;
-    $('regStep1').hidden = stepNum !== 1;
-    $('regStep2').hidden = stepNum !== 2;
-    $('regStep3').hidden = stepNum !== 3;
-    $('gateStepTag').textContent = `STEP ${stepNum} OF 3`;
-    $('gateModalTitle').textContent = stepNum === 3 ? 'Profile Ready!' : 'Create Your ScrollTest Profile';
+    if (loginView) loginView.hidden = true;
+    if (registerForm) registerForm.hidden = false;
+    if ($('regStep1')) $('regStep1').hidden = stepNum !== 1;
+    if ($('regStep2')) $('regStep2').hidden = stepNum !== 2;
+    if ($('regStep3')) $('regStep3').hidden = stepNum !== 3;
+    if ($('gateStepTag')) $('gateStepTag').textContent = `STEP ${stepNum} OF 3`;
+    if ($('gateModalTitle')) $('gateModalTitle').textContent = stepNum === 3 ? 'Profile Ready!' : 'Create Your ScrollTest Profile';
   }
 
-  $('closeGateBtn').addEventListener('click', () => { gateModal.hidden = true; });
-  $('switchToRegisterBtn').addEventListener('click', () => showRegisterStep(1));
-  $('switchToLoginBtn').addEventListener('click', () => openGateModal('Sign In to Continue'));
-  $('backToStep1Btn').addEventListener('click', () => showRegisterStep(1));
+  on('closeGateBtn', 'click', () => { if (gateModal) gateModal.hidden = true; });
+  on('switchToRegisterBtn', 'click', () => showRegisterStep(1));
+  on('switchToLoginBtn', 'click', () => openGateModal('Sign In to Continue'));
+  on('backToStep1Btn', 'click', () => showRegisterStep(1));
 
   document.querySelectorAll('#purposeChoices .choice-pill').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1344,32 +1343,36 @@
     });
   });
 
-  $('toStep2Btn').addEventListener('click', () => {
+  on('toStep2Btn', 'click', () => {
     if (!state.selectedPurpose || !state.selectedSource) {
-      $('step1Error').hidden = false;
+      if ($('step1Error')) $('step1Error').hidden = false;
       return;
     }
-    $('step1Error').hidden = true;
+    if ($('step1Error')) $('step1Error').hidden = true;
     showRegisterStep(2);
   });
 
-  registerForm.addEventListener('submit', async (e) => {
+  on('registerForm', 'submit', async (e) => {
     e.preventDefault();
-    const name = $('regNameInput').value.trim();
-    const email = $('regEmailInput').value.trim();
-    const creatorOrAgency = $('regOrgInput').value.trim();
-    const localPassword = $('regPasswordInput').value;
+    const name = ($('regNameInput')?.value || '').trim();
+    const email = ($('regEmailInput')?.value || '').trim();
+    const creatorOrAgency = ($('regOrgInput')?.value || '').trim();
+    const localPassword = $('regPasswordInput')?.value || '';
 
     if (!name || !email || !creatorOrAgency || localPassword.length < 4) {
-      $('step2Error').textContent = 'Please complete all fields (password must be at least 4 characters).';
-      $('step2Error').hidden = false;
+      if ($('step2Error')) {
+        $('step2Error').textContent = 'Please complete all fields (password must be at least 4 characters).';
+        $('step2Error').hidden = false;
+      }
       return;
     }
 
-    $('step2Error').hidden = true;
+    if ($('step2Error')) $('step2Error').hidden = true;
     const submitBtn = $('submitFormspreeBtn');
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Saving...';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Saving...';
+    }
 
     localStorage.setItem(USER_AUTH_KEY, JSON.stringify({
       name,
@@ -1395,86 +1398,90 @@
       });
     } catch (_) {}
 
-    submitBtn.disabled = false;
-    submitBtn.textContent = 'Save & Continue →';
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Save & Continue →';
+    }
     state.sessionUnlocked = true;
-    $('userBadgeTag').textContent = `Hi, ${name.split(' ')[0]}`;
-    $('userBadgeTag').hidden = false;
+    if ($('userBadgeTag')) {
+      $('userBadgeTag').textContent = `Hi, ${name.split(' ')[0]}`;
+      $('userBadgeTag').hidden = false;
+    }
     syncPostLoginAiStudio();
     showRegisterStep(3);
   });
 
-  loginView.addEventListener('submit', (e) => {
+  on('loginView', 'submit', (e) => {
     e.preventDefault();
     const saved = getSavedUser();
-    const email = $('loginEmailInput').value.trim().toLowerCase();
-    const pass = $('loginPasswordInput').value;
+    const email = ($('loginEmailInput')?.value || '').trim().toLowerCase();
+    const pass = $('loginPasswordInput')?.value || '';
 
     if (!saved) {
-      $('loginErrorText').textContent = 'No account saved on this device yet. Tap "New here?" below to register.';
-      $('loginErrorText').hidden = false;
+      if ($('loginErrorText')) {
+        $('loginErrorText').textContent = 'No account saved on this device yet. Tap "New here?" below to register.';
+        $('loginErrorText').hidden = false;
+      }
       return;
     }
     if (saved.email.toLowerCase() !== email || saved.password !== pass) {
-      $('loginErrorText').textContent = 'Email or password does not match the profile saved on this device.';
-      $('loginErrorText').hidden = false;
+      if ($('loginErrorText')) {
+        $('loginErrorText').textContent = 'Email or password does not match the profile saved on this device.';
+        $('loginErrorText').hidden = false;
+      }
       return;
     }
 
-    $('loginErrorText').hidden = true;
+    if ($('loginErrorText')) $('loginErrorText').hidden = true;
     state.sessionUnlocked = true;
     const firstName = (saved.name || 'Creator').split(' ')[0];
-    $('userBadgeTag').textContent = `Hi, ${firstName}`;
-    $('userBadgeTag').hidden = false;
-    gateModal.hidden = true;
+    if ($('userBadgeTag')) {
+      $('userBadgeTag').textContent = `Hi, ${firstName}`;
+      $('userBadgeTag').hidden = false;
+    }
+    if (gateModal) gateModal.hidden = true;
     syncPostLoginAiStudio();
     showView(state.pendingPostLoginStep || 'viewStep1');
   });
 
-  $('finishRegToPreviewBtn').addEventListener('click', () => {
-    gateModal.hidden = true;
+  on('finishRegToPreviewBtn', 'click', () => {
+    if (gateModal) gateModal.hidden = true;
     syncPostLoginAiStudio();
     showView(state.pendingPostLoginStep || 'viewStep1');
   });
 
-  // ==========================================================
-  // STEP 2 PREVIEW CONTROLS
-  // ==========================================================
   function setOverlayMode(mode) {
     state.overlayMode = mode;
-    $('overlaySafeBtn').classList.toggle('active', mode === 'safe');
-    $('overlayGridBtn').classList.toggle('active', mode === 'grid');
-    $('overlayCleanBtn').classList.toggle('active', mode === 'clean');
+    if ($('overlaySafeBtn')) $('overlaySafeBtn').classList.toggle('active', mode === 'safe');
+    if ($('overlayGridBtn')) $('overlayGridBtn').classList.toggle('active', mode === 'grid');
+    if ($('overlayCleanBtn')) $('overlayCleanBtn').classList.toggle('active', mode === 'clean');
 
     const uiLayer = $('igUiLayer');
     const gridGuide = $('gridCropGuide');
 
-    if (mode === 'clean') {
-      uiLayer.style.opacity = '0';
-    } else if (mode === 'grid') {
-      uiLayer.style.opacity = '1';
-      gridGuide.hidden = false;
-    } else {
-      uiLayer.style.opacity = '1';
-      gridGuide.hidden = !(state.ratio === '4:5' || state.ratio === '1:1');
+    if (uiLayer) uiLayer.style.opacity = mode === 'clean' ? '0' : '1';
+    if (gridGuide) {
+      if (mode === 'grid') gridGuide.hidden = false;
+      else if (mode === 'clean') gridGuide.hidden = true;
+      else gridGuide.hidden = !(state.ratio === '4:5' || state.ratio === '1:1');
     }
   }
 
-  $('overlaySafeBtn').addEventListener('click', () => setOverlayMode('safe'));
-  $('overlayGridBtn').addEventListener('click', () => setOverlayMode('grid'));
-  $('overlayCleanBtn').addEventListener('click', () => setOverlayMode('clean'));
+  on('overlaySafeBtn', 'click', () => setOverlayMode('safe'));
+  on('overlayGridBtn', 'click', () => setOverlayMode('grid'));
+  on('overlayCleanBtn', 'click', () => setOverlayMode('clean'));
 
-  $('muteToggleBtn').addEventListener('click', () => {
+  on('muteToggleBtn', 'click', () => {
     state.muted = !state.muted;
-    videoEl.muted = state.muted;
-    $('muteToggleBtn').textContent = state.muted ? 'Muted' : 'Sound On';
-    $('audioStateBadge').textContent = state.muted ? 'MUTED' : 'SOUND ON';
+    if (videoEl) videoEl.muted = state.muted;
+    if ($('muteToggleBtn')) $('muteToggleBtn').textContent = state.muted ? 'Muted' : 'Sound On';
+    if ($('audioStateBadge')) $('audioStateBadge').textContent = state.muted ? 'MUTED' : 'SOUND ON';
   });
 
-  $('loopSeamBtn').addEventListener('click', () => {
+  on('loopSeamBtn', 'click', () => {
     state.seamTesting = !state.seamTesting;
-    $('loopSeamBtn').classList.toggle('active', state.seamTesting);
-    if (state.seamTesting && state.mediaType === 'video' && videoEl.duration > 3) {
+    if ($('loopSeamBtn')) $('loopSeamBtn').classList.toggle('active', state.seamTesting);
+    if (state.seamTesting && state.mediaType === 'video' && videoEl && videoEl.duration > 3) {
       videoEl.currentTime = Math.max(0, videoEl.duration - 2);
       videoEl.play().catch(() => {});
     }
@@ -1484,9 +1491,9 @@
   function startHoldTest(e) {
     e.preventDefault();
     state.holdingScroll = true;
-    holdBtn.classList.add('holding');
-    $('holdBtnLabel').textContent = 'Testing Muted Scroll...';
-    if (state.mediaType === 'video') {
+    if (holdBtn) holdBtn.classList.add('holding');
+    if ($('holdBtnLabel')) $('holdBtnLabel').textContent = 'Testing Muted Scroll...';
+    if (state.mediaType === 'video' && videoEl) {
       videoEl.muted = true;
       videoEl.currentTime = 0;
       videoEl.play().catch(() => {});
@@ -1495,50 +1502,47 @@
   function endHoldTest() {
     if (!state.holdingScroll) return;
     state.holdingScroll = false;
-    holdBtn.classList.remove('holding');
-    $('holdBtnLabel').textContent = 'Hold to Test 3s Muted Scroll';
-    if (state.mediaType === 'video') {
+    if (holdBtn) holdBtn.classList.remove('holding');
+    if ($('holdBtnLabel')) $('holdBtnLabel').textContent = 'Hold to Test 3s Muted Scroll';
+    if (state.mediaType === 'video' && videoEl) {
       videoEl.muted = state.muted;
     }
   }
 
-  holdBtn.addEventListener('mousedown', startHoldTest);
-  holdBtn.addEventListener('touchstart', startHoldTest, { passive: false });
+  on('holdScrollBtn', 'mousedown', startHoldTest);
+  on('holdScrollBtn', 'touchstart', startHoldTest, { passive: false });
   window.addEventListener('mouseup', endHoldTest);
   window.addEventListener('touchend', endHoldTest);
 
-  $('prevSlideBtn').addEventListener('click', () => showSlide(state.currentSlide - 1));
-  $('nextSlideBtn').addEventListener('click', () => showSlide(state.currentSlide + 1));
-  $('swipeTestBtn').addEventListener('click', () => {
+  on('prevSlideBtn', 'click', () => showSlide(state.currentSlide - 1));
+  on('nextSlideBtn', 'click', () => showSlide(state.currentSlide + 1));
+  on('swipeTestBtn', 'click', () => {
     showSlide(0);
     setTimeout(() => showSlide(1), 1100);
   });
 
   setInterval(() => {
-    if (state.mediaType !== 'video' || videoEl.paused) return;
+    if (state.mediaType !== 'video' || !videoEl || videoEl.paused) return;
     const t = videoEl.currentTime || 0;
     if (state.seamTesting && videoEl.duration > 3) {
       if (t >= videoEl.duration - 0.08) videoEl.currentTime = 0;
       else if (t > 2.0 && t < videoEl.duration - 2.1) videoEl.currentTime = videoEl.duration - 2.0;
-      $('auditionTimerText').textContent = `LOOP CHECK (${t.toFixed(1)}s)`;
+      if ($('auditionTimerText')) $('auditionTimerText').textContent = `LOOP CHECK (${t.toFixed(1)}s)`;
       return;
     }
     if (t >= 3.0) videoEl.currentTime = 0;
     const clamped = Math.min(3.0, t);
-    $('auditionBarFill').style.width = `${(clamped / 3.0) * 100}%`;
-    $('auditionTimerText').textContent = `${clamped.toFixed(1)}s / 3.0s FIRST IMPRESSION`;
+    if ($('auditionBarFill')) $('auditionBarFill').style.width = `${(clamped / 3.0) * 100}%`;
+    if ($('auditionTimerText')) $('auditionTimerText').textContent = `${clamped.toFixed(1)}s / 3.0s FIRST IMPRESSION`;
   }, 80);
 
-  // ==========================================================
-  // NAVIGATION WIRING
-  // ==========================================================
-  $('backToSetupBtn').addEventListener('click', () => showView('viewStep1'));
-  $('goToScoreBtn').addEventListener('click', () => showView('viewStep3'));
-  $('backToPreviewBtn').addEventListener('click', () => showView('viewStep2'));
-  $('startNewTestBtn').addEventListener('click', () => showView('viewStep1'));
-  $('goToStep4TrialBtn').addEventListener('click', () => showView('viewStep4'));
+  on('backToSetupBtn', 'click', () => showView('viewStep1'));
+  on('goToScoreBtn', 'click', () => showView('viewStep3'));
+  on('backToPreviewBtn', 'click', () => showView('viewStep2'));
+  on('startNewTestBtn', 'click', () => showView('viewStep1'));
+  on('goToStep4TrialBtn', 'click', () => showView('viewStep4'));
 
-  $('backFromTrialBtn').addEventListener('click', () => {
+  on('backFromTrialBtn', 'click', () => {
     if (state.entryMode === 'trial-direct') {
       showView('viewPreStep');
     } else {
@@ -1546,25 +1550,20 @@
     }
   });
 
-  $('trialSkipInput').addEventListener('input', (e) => {
+  on('trialSkipInput', 'input', (e) => {
     const v = parseFloat(e.target.value);
     state.trialSkipRate = isNaN(v) ? null : v;
   });
 
-  $('trialWatchSecInput').addEventListener('input', (e) => {
+  on('trialWatchSecInput', 'input', (e) => {
     const v = parseFloat(e.target.value);
     state.trialWatchSec = isNaN(v) ? null : v;
   });
 
-  if ($('trialStoryInput')) {
-    $('trialStoryInput').addEventListener('input', (e) => {
-      state.videoStory = e.target.value;
-    });
-  }
+  on('trialStoryInput', 'input', (e) => {
+    state.videoStory = e.target.value;
+  });
 
-  // ==========================================================
-  // PRE-FLIGHT AUDIT BUILDER (STANDALONE — NO TRIAL COMPARISON)
-  // ==========================================================
   function normalizeAiField(field, fallbackWhy, fallbackAction, fallbackStatus) {
     if (!field) {
       return { status: fallbackStatus, why: fallbackWhy, action: fallbackAction };
@@ -1703,11 +1702,10 @@
         editorNotes.push('AI video & audio scan found no major pacing blockers. Keep the final cut tight so frame 1 loops cleanly.');
       }
 
-      score = Math.max(25, Math.min(100, score));
+      score = Math.max(0, Math.min(100, score));
       return { score, checks, editorNotes, poweredByAi: true };
     }
 
-    // Fallback Visual & Audio Scan Engine
     if (state.mediaType === 'video' && ins.hookDelta !== null) {
       if (ins.hookDelta < 18) {
         score -= 14;
@@ -1782,13 +1780,10 @@
       editorNotes.push('Video pacing and safe zones are dialed in. Keep the final cut tight so frame 1 replays smoothly.');
     }
 
-    score = Math.max(25, Math.min(100, score));
+    score = Math.max(0, Math.min(100, score));
     return { score, checks, editorNotes, poweredByAi: false };
   }
 
-  // ==========================================================
-  // SHARED CANVAS TEXT & GRAPH HELPERS
-  // ==========================================================
   function wrapTextLines(c, text, maxWidth) {
     const paragraphs = String(text || '').split(/\n+/);
     const allLines = [];
@@ -1878,9 +1873,6 @@
     });
   }
 
-  // ==========================================================
-  // PDF #1: PRE-FLIGHT EDITORIAL AUDIT (INCLUDES PAST TRIAL LEARNINGS)
-  // ==========================================================
   async function generatePreFlightPdf() {
     if (!window.jspdf || !window.jspdf.jsPDF) {
       alert('PDF engine is still loading—please tap again in 1 second.');
@@ -1900,7 +1892,6 @@
     const M = 128;
     const CW = W - M * 2;
 
-    // ================= PAGE 1 =================
     c1.fillStyle = '#ffffff';
     c1.fillRect(0, 0, W, H);
 
@@ -1936,7 +1927,6 @@
     c1.font = '500 26px Inter, sans-serif';
     c1.fillText(creatorParts.join('   •   '), M, 272);
 
-    // Score Hero Card
     let y = 354;
     const heroH = 360;
     c1.fillStyle = '#f8fafc';
@@ -2012,7 +2002,6 @@
 
     y += heroH + 36;
 
-    // Pacing Curve Card
     const hasCurve = ins.timelineCurve && ins.timelineCurve.length >= 2;
     const telemetryH = hasCurve ? 390 : 190;
     c1.fillStyle = '#eff6ff';
@@ -2087,7 +2076,6 @@
       y += cardH + 26;
     });
 
-    // ================= PAGE 2 =================
     const p2 = $('pdfPage2Canvas');
     const c2 = p2.getContext('2d');
 
@@ -2107,7 +2095,6 @@
 
     let y2 = 264;
 
-    // 1. Editor Action Brief Box
     c2.font = '400 30px Inter, sans-serif';
     const measuredBullets = report.editorNotes.slice(0, 6).map((note) =>
       wrapTextLines(c2, `•  ${note}`, CW - 96)
@@ -2136,7 +2123,6 @@
 
     y2 += briefBoxH + 40;
 
-    // 2. Reviewed Video Context & Finalized Instagram Caption Box
     c2.font = '500 29px Inter, sans-serif';
     const storyWrapped = wrapTextLines(
       c2,
@@ -2174,7 +2160,6 @@
 
     y2 += captionBoxH + 40;
 
-    // 3. Technical Exposure, Audio & UI Safe-Zone Summary
     const audioSummaryLine = ai && ai.audioAudit
       ? (typeof ai.audioAudit === 'string' ? ai.audioAudit : (ai.audioAudit.why || ins.audioEnergyLabel))
       : ins.audioEnergyLabel;
@@ -2212,7 +2197,6 @@
 
     y2 += techBoxH + 40;
 
-    // 4. Creator Memory Card (Shows what worked in previous Trial Reels when user returns)
     if (pastHistory.length > 0) {
       const lastTrial = pastHistory[0];
       const memBullets = [
@@ -2253,12 +2237,8 @@
     pdf.save('ScrollTest-AI-PreFlight-Audit.pdf');
   }
 
-  $('downloadDetailedPdfBtn').addEventListener('click', generatePreFlightPdf);
+  on('downloadDetailedPdfBtn', 'click', generatePreFlightPdf);
 
-  // ==========================================================
-  // PDF #2: DEDICATED STANDALONE TRIAL REEL INSIGHTS DIAGNOSIS PDF
-  // (PURE TRIAL INSIGHTS ANALYSIS — NO COMPARISON TO PRE-FLIGHT)
-  // ==========================================================
   function compressScreenshotForWorker(dataUrl) {
     return new Promise((resolve) => {
       const img = new Image();
@@ -2280,21 +2260,27 @@
 
   async function runTrialInsightsAnalysisAndPdf() {
     if (!state.hasUploadedFile) {
-      $('trialStepError').textContent = 'Please attach your Trial Reel video first so AI can match your Insights screenshots to the video.';
-      $('trialStepError').hidden = false;
+      if ($('trialStepError')) {
+        $('trialStepError').textContent = 'Please attach your Trial Reel video first so AI can match your Insights screenshots to the video.';
+        $('trialStepError').hidden = false;
+      }
       return;
     }
     if (!state.trialScreenshots.length && state.trialSkipRate === null) {
-      $('trialStepError').textContent = 'Please attach at least 1 Instagram Trial Insights screenshot (up to 5) or enter your 3-second skip rate %.';
-      $('trialStepError').hidden = false;
+      if ($('trialStepError')) {
+        $('trialStepError').textContent = 'Please attach at least 1 Instagram Trial Insights screenshot (up to 5) or enter your 3-second skip rate %.';
+        $('trialStepError').hidden = false;
+      }
       return;
     }
 
-    $('trialStepError').hidden = true;
+    if ($('trialStepError')) $('trialStepError').hidden = true;
     const btn = $('downloadTrialDiagnosisPdfBtn');
     const loadCard = $('trialAnalyzeLoadingCard');
-    btn.disabled = true;
-    btn.textContent = '⏳ Reading Insights Screenshots & Generating Trial PDF...';
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '⏳ Reading Insights Screenshots & Generating Trial PDF...';
+    }
     if (loadCard) {
       loadCard.hidden = false;
       startLoadingFunFacts('trialAnalyzeFunFact');
@@ -2380,8 +2366,10 @@
 
     stopLoadingFunFacts('', 'trialAnalyzeFunFact');
     if (loadCard) loadCard.hidden = true;
-    btn.disabled = false;
-    btn.textContent = 'Analyze Trial Insights & Download Dedicated PDF ↓';
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Analyze Trial Insights & Download Dedicated PDF ↓';
+    }
     syncCreatorMemoryBanner();
   }
 
@@ -2396,7 +2384,6 @@
     const M = 128;
     const CW = W - M * 2;
 
-    // ================= TRIAL PDF — PAGE 1 =================
     c1.fillStyle = '#ffffff';
     c1.fillRect(0, 0, W, H);
 
@@ -2434,7 +2421,6 @@
 
     let y = 356;
 
-    // 1. Key Trial Metrics & Headline Verdict Card
     c1.font = '800 38px "Plus Jakarta Sans", Inter, sans-serif';
     const verdictLines = wrapTextLines(c1, diagnosis.headlineVerdict || 'Trial Reel Cold-Audience Diagnosis', CW - 96);
     c1.font = '500 28px Inter, sans-serif';
@@ -2463,7 +2449,6 @@
 
     y += verdictBoxH + 38;
 
-    // 2. What Worked Well + Cold Audience Behavior Diagnosis
     const twoCards = [
       {
         title: '1. What Worked Well in This Trial Reel',
@@ -2505,7 +2490,6 @@
       y += boxH + 34;
     });
 
-    // 3. Actionable Steps to Improve Your Next Cut
     const improveList = Array.isArray(diagnosis.howToImprove) ? diagnosis.howToImprove : [];
     c1.font = '400 29px Inter, sans-serif';
     const measuredImprove = improveList.slice(0, 5).map((step, idx) =>
@@ -2533,7 +2517,6 @@
       impY = drawLines(c1, lines, M + 48, impY, 42) + 16;
     });
 
-    // ================= TRIAL PDF — PAGE 2 =================
     const p2 = $('pdfPage2Canvas');
     const c2 = p2.getContext('2d');
 
@@ -2649,7 +2632,7 @@
     pdf.save('ScrollTest-Trial-Reel-Insights-Report.pdf');
   }
 
-  $('downloadTrialDiagnosisPdfBtn').addEventListener('click', runTrialInsightsAnalysisAndPdf);
+  on('downloadTrialDiagnosisPdfBtn', 'click', runTrialInsightsAnalysisAndPdf);
 
   try {
     const savedTheme = localStorage.getItem(THEME_KEY);
