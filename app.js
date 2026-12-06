@@ -322,7 +322,7 @@
     const cleanSentences = raw
       .split(/[.!?]+/)
       .map((s) => s.trim())
-      .filter((s) => s && !/caption|subtitle|font|overlay|text|worker|error|fallback/i.test(s));
+      .filter((s) => s && !/caption|subtitle|font|overlay|text|worker|error|fallback|diagnostic/i.test(s));
 
     const coreTheme = cleanSentences[0] || 'Captured in the moment';
 
@@ -662,38 +662,92 @@
     });
   }
 
+  function seekAndSnapFrame(vid, targetSec, snapCanvas, sCtx) {
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (b64) => {
+        if (settled) return;
+        settled = true;
+        vid.onseeked = null;
+        resolve(b64);
+      };
+
+      const timeoutId = setTimeout(() => {
+        try {
+          if (vid.readyState >= 2) {
+            sCtx.drawImage(vid, 0, 0, snapCanvas.width, snapCanvas.height);
+            const url = snapCanvas.toDataURL('image/jpeg', 0.7);
+            finish((url.split(',')[1] || '').trim());
+            return;
+          }
+        } catch (_) {}
+        finish('');
+      }, 2500);
+
+      vid.onseeked = () => {
+        clearTimeout(timeoutId);
+        requestAnimationFrame(() => {
+          try {
+            sCtx.drawImage(vid, 0, 0, snapCanvas.width, snapCanvas.height);
+            const url = snapCanvas.toDataURL('image/jpeg', 0.7);
+            finish((url.split(',')[1] || '').trim());
+          } catch (_) {
+            finish('');
+          }
+        });
+      };
+
+      try {
+        vid.currentTime = Math.max(0.05, targetSec);
+      } catch (_) {
+        clearTimeout(timeoutId);
+        finish('');
+      }
+    });
+  }
+
   async function extractStoryboardAndAudio(file) {
     const dur = Math.max(1, (videoEl && videoEl.duration) || 1);
     const frameCount = Math.min(8, Math.max(5, Math.ceil(dur / 8)));
     const framesBase64 = [];
 
-    if (videoEl) {
-      const snapCanvas = document.createElement('canvas');
-      const targetW = 320;
-      const aspect = (videoEl.videoHeight || 1920) / Math.max(1, videoEl.videoWidth || 1080);
-      snapCanvas.width = targetW;
-      snapCanvas.height = Math.round(targetW * aspect);
-      const sCtx = snapCanvas.getContext('2d');
+    // Use a dedicated offscreen <video> element so mobile browsers decode frames reliably
+    const offVid = document.createElement('video');
+    offVid.muted = true;
+    offVid.playsInline = true;
+    offVid.preload = 'auto';
+    const objUrl = URL.createObjectURL(file);
+    offVid.src = objUrl;
 
-      for (let i = 0; i < frameCount; i++) {
-        const t = Math.min(dur - 0.15, (i / Math.max(1, frameCount - 1)) * (dur - 0.2) + 0.1);
-        await new Promise((resolve) => {
-          videoEl.currentTime = Math.max(0.05, t);
-          videoEl.onseeked = () => {
-            sCtx.drawImage(videoEl, 0, 0, snapCanvas.width, snapCanvas.height);
-            const dataUrl = snapCanvas.toDataURL('image/jpeg', 0.65);
-            framesBase64.push({
-              timestamp: `${t.toFixed(1)}s`,
-              data: dataUrl.split(',')[1] || ''
-            });
-            resolve();
-          };
+    await new Promise((resolve) => {
+      const to = setTimeout(resolve, 3500);
+      offVid.onloadeddata = () => { clearTimeout(to); resolve(); };
+      offVid.onerror = () => { clearTimeout(to); resolve(); };
+    });
+
+    const snapCanvas = document.createElement('canvas');
+    const targetW = 360;
+    const vw = offVid.videoWidth || (videoEl && videoEl.videoWidth) || 1080;
+    const vh = offVid.videoHeight || (videoEl && videoEl.videoHeight) || 1920;
+    const aspect = vh / Math.max(1, vw);
+    snapCanvas.width = targetW;
+    snapCanvas.height = Math.max(64, Math.round(targetW * aspect));
+    const sCtx = snapCanvas.getContext('2d');
+
+    for (let i = 0; i < frameCount; i++) {
+      const t = Math.min(dur - 0.15, (i / Math.max(1, frameCount - 1)) * (dur - 0.2) + 0.1);
+      const b64 = await seekAndSnapFrame(offVid, t, snapCanvas, sCtx);
+      if (b64 && b64.length > 200) {
+        framesBase64.push({
+          timestamp: `${t.toFixed(1)}s`,
+          data: b64
         });
       }
-      videoEl.currentTime = 0;
     }
 
-    // Extract lightweight mono WAV audio (8kHz, up to 60s = ~960KB max) so AI hears every spoken word
+    URL.revokeObjectURL(objUrl);
+
+    // Extract lightweight mono WAV audio (8kHz, up to 60s) so AI hears spoken dialogue
     let audioBase64 = null;
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -707,39 +761,41 @@
         const maxSamples = Math.min(decoded.length, decoded.sampleRate * 60);
         const step = decoded.sampleRate / targetRate;
         const outLen = Math.floor(maxSamples / step);
-        const chan = decoded.getChannelData(0);
 
-        const wavBuffer = new ArrayBuffer(44 + outLen * 2);
-        const view = new DataView(wavBuffer);
-        const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+        if (outLen > 1000) {
+          const chan = decoded.getChannelData(0);
+          const wavBuffer = new ArrayBuffer(44 + outLen * 2);
+          const view = new DataView(wavBuffer);
+          const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
 
-        writeStr(0, 'RIFF');
-        view.setUint32(4, 36 + outLen * 2, true);
-        writeStr(8, 'WAVE');
-        view.setUint32(12, 'fmt ');
-        view.setUint32(16, 16, true);
-        view.setUint16(20, 1, true);
-        view.setUint16(22, 1, true);
-        view.setUint32(24, targetRate, true);
-        view.setUint32(28, targetRate * 2, true);
-        view.setUint16(32, 2, true);
-        view.setUint16(34, 16, true);
-        writeStr(36, 'data');
-        view.setUint32(40, outLen * 2, true);
+          writeStr(0, 'RIFF');
+          view.setUint32(4, 36 + outLen * 2, true);
+          writeStr(8, 'WAVE');
+          view.setUint32(12, 'fmt ');
+          view.setUint32(16, 16, true);
+          view.setUint16(20, 1, true);
+          view.setUint16(22, 1, true);
+          view.setUint32(24, targetRate, true);
+          view.setUint32(28, targetRate * 2, true);
+          view.setUint16(32, 2, true);
+          view.setUint16(34, 16, true);
+          writeStr(36, 'data');
+          view.setUint32(40, outLen * 2, true);
 
-        let offset = 44;
-        for (let i = 0; i < outLen; i++) {
-          const sample = Math.max(-1, Math.min(1, chan[Math.floor(i * step)] || 0));
-          view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
-          offset += 2;
+          let offset = 44;
+          for (let i = 0; i < outLen; i++) {
+            const sample = Math.max(-1, Math.min(1, chan[Math.floor(i * step)] || 0));
+            view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+            offset += 2;
+          }
+
+          const bytes = new Uint8Array(wavBuffer);
+          let binary = '';
+          for (let i = 0; i < bytes.byteLength; i += 8192) {
+            binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+          }
+          audioBase64 = btoa(binary);
         }
-
-        const bytes = new Uint8Array(wavBuffer);
-        let binary = '';
-        for (let i = 0; i < bytes.byteLength; i += 8192) {
-          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
-        }
-        audioBase64 = btoa(binary);
       }
     } catch (_) {
       audioBase64 = null;
@@ -772,6 +828,9 @@
 
       if (file.type.startsWith('video/')) {
         const { framesBase64, audioBase64 } = await extractStoryboardAndAudio(file);
+        if (!framesBase64.length) {
+          throw new Error('Could not capture keyframes from this video on your browser');
+        }
         requestPayload = {
           mode: 'storyboard_video',
           frames: framesBase64,
@@ -1024,13 +1083,18 @@
 
     const captureAt = (timeSec) => new Promise((resolve) => {
       const target = Math.max(0.05, Math.min(timeSec, Math.max(0.05, dur - 0.1)));
-      videoEl.currentTime = target;
-      videoEl.onseeked = () => {
+      const done = () => {
         ctx.drawImage(videoEl, 0, 0, analysisCanvas.width, analysisCanvas.height);
         const imgData = ctx.getImageData(0, 0, analysisCanvas.width, analysisCanvas.height).data;
         const dataUrl = analysisCanvas.toDataURL('image/jpeg', 0.85);
         resolve({ imgData, dataUrl, timeSec: target });
       };
+      const to = setTimeout(done, 1500);
+      videoEl.onseeked = () => {
+        clearTimeout(to);
+        done();
+      };
+      videoEl.currentTime = target;
     });
 
     try {
@@ -1101,6 +1165,7 @@
       state.videoInsights.motionScore = Math.round((hookDelta + midAvg) / 2);
       state.videoInsights.loopMatchScore = Math.max(0, 100 - endToStartDiff);
 
+      videoEl.onseeked = null;
       videoEl.currentTime = 0;
     } catch (_) {}
 
