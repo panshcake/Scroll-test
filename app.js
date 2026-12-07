@@ -111,12 +111,15 @@
     theme: 'light',
     entryMode: 'prestep',
     hasUploadedFile: false,
+    uploadedFileObj: null,
     mediaType: 'none',
     fileName: '',
     slides: [],
     currentSlide: 0,
     resolution: '',
     duration: 0,
+    extractedFrames: [],
+    extractedAudioBase64: null,
     aiAudit: null,
     aiErrorReason: '',
     aiScanInProgress: false,
@@ -201,8 +204,11 @@
       const list = Array.isArray(all[emailKey]) ? all[emailKey] : [];
       list.unshift({
         date: new Date().toLocaleDateString(),
+        fileName: entry.fileName || state.fileName || 'Untitled Reel',
         format: entry.format || state.detectedFormatLabel,
+        storySummary: entry.storySummary || state.videoStory || '',
         ratio: entry.ratio || state.ratio,
+        duration: entry.duration ?? state.duration ?? 0,
         skipRate: entry.skipRate ?? null,
         watchSec: entry.watchSec ?? null,
         whatWorked: entry.whatWorked || '',
@@ -227,7 +233,8 @@
 
     const last = history[0];
     banner.hidden = false;
-    textEl.textContent = `From your last Trial Reel (${last.date} • ${last.format}): What worked — "${last.whatWorked}" | Next focus — "${last.nextExperiment || last.whatToImprove}"`;
+    const prevContext = last.storySummary ? ` (${last.storySummary.slice(0, 80)}...)` : '';
+    textEl.textContent = `Previous Trial Reel (${last.date} • ${last.format}${prevContext}): AI will compare your new video against this to see if your format changed or improved.`;
   }
 
   function setTheme(theme) {
@@ -608,8 +615,8 @@
           : 'STEP 4 OF 4 • TRIAL INSIGHTS LAB';
       }
       syncCreatorMemoryBanner();
-      if (state.videoStory && $('trialStoryInput') && !$('trialStoryInput').value.trim()) {
-        $('trialStoryInput').value = state.videoStory;
+      if ($('trialStoryInput')) {
+        $('trialStoryInput').value = state.videoStory || '';
       }
     }
   }
@@ -812,6 +819,8 @@
       audioBase64 = null;
     }
 
+    state.extractedFrames = framesBase64;
+    state.extractedAudioBase64 = audioBase64;
     return { framesBase64, audioBase64 };
   }
 
@@ -856,6 +865,8 @@
         };
       } else {
         const base64Data = await fileToBase64(file);
+        state.extractedFrames = [{ timestamp: '0.0s', data: base64Data }];
+        state.extractedAudioBase64 = null;
         requestPayload = {
           mimeType: file.type || 'image/jpeg',
           data: base64Data,
@@ -907,6 +918,7 @@
       };
 
       state.videoStory = state.aiAudit.detectedStory;
+      if ($('trialStoryInput')) $('trialStoryInput').value = state.videoStory;
       if (extractedCaptions.length > 0) {
         state.captionDrafts = extractedCaptions;
         state.selectedCaptionIndex = 0;
@@ -1187,15 +1199,19 @@
     if (!files.length) return;
     const first = files[0];
     state.hasUploadedFile = true;
+    state.uploadedFileObj = first;
     state.fileName = first.name;
     state.aiAudit = null;
     state.aiErrorReason = '';
     state.aiScanInProgress = true;
     state.aiScanComplete = false;
+    state.extractedFrames = [];
+    state.extractedAudioBase64 = null;
     state.videoStory = '';
     state.captionDrafts = [];
     state.finalCaption = '';
     state.selectedCaptionIndex = 0;
+    if ($('trialStoryInput')) $('trialStoryInput').value = '';
 
     updateStep1ContinueButton();
 
@@ -2367,11 +2383,18 @@
     const loadCard = $('trialAnalyzeLoadingCard');
     if (btn) {
       btn.disabled = true;
-      btn.textContent = '⏳ Reading Insights Screenshots & Generating Trial PDF...';
+      btn.textContent = '⏳ Comparing New Video vs. Previous & Reading Insights...';
     }
     if (loadCard) {
       loadCard.hidden = false;
       startLoadingFunFacts('trialAnalyzeFunFact');
+    }
+
+    // Ensure the NEW video's frames & audio are extracted even if user jumped straight to Trial Insights
+    if (!state.extractedFrames.length && state.uploadedFileObj && state.uploadedFileObj.type.startsWith('video/')) {
+      try {
+        await extractStoryboardAndAudio(state.uploadedFileObj);
+      } catch (_) {}
     }
 
     const pastHistory = getCreatorLearningHistory();
@@ -2390,6 +2413,9 @@
         body: JSON.stringify({
           mode: 'trial_insights',
           screenshots: screenshotPayloads,
+          videoFrames: state.extractedFrames.slice(0, 6),
+          audioBase64: state.extractedAudioBase64,
+          audioMimeType: 'audio/wav',
           skipRate: state.trialSkipRate,
           watchSec: state.trialWatchSec,
           duration: state.duration || 0,
@@ -2408,11 +2434,37 @@
       }
     } catch (_) {}
 
+    const prevTrial = pastHistory.length > 0 ? pastHistory[0] : null;
+    const resolvedNewFormat = diagnosis?.detectedNewFormat || state.detectedFormatLabel;
+    const resolvedNewStory = diagnosis?.detectedNewStory || ($('trialStoryInput')?.value || state.videoStory || '').trim();
+
+    if (diagnosis?.detectedNewFormat) {
+      state.detectedFormatLabel = diagnosis.detectedNewFormat;
+    }
+    if (diagnosis?.detectedNewStory && !($('trialStoryInput')?.value || '').trim()) {
+      state.videoStory = diagnosis.detectedNewStory;
+      if ($('trialStoryInput')) $('trialStoryInput').value = state.videoStory;
+    }
+
     if (!diagnosis) {
       const skip = state.trialSkipRate;
       const watch = state.trialWatchSec;
       const highSkip = skip !== null && skip > 60;
+      const formatChanged = prevTrial && prevTrial.format && prevTrial.format.toLowerCase() !== resolvedNewFormat.toLowerCase();
+
       diagnosis = {
+        formatComparisonTag: !prevTrial
+          ? 'FIRST TRIAL BASELINE'
+          : formatChanged
+            ? `NEW FORMAT PIVOT (${resolvedNewFormat} vs. ${prevTrial.format})`
+            : `SAME FORMAT ITERATION (${resolvedNewFormat})`,
+        formatComparisonSummary: !prevTrial
+          ? `This is your first logged Trial Reel (${resolvedNewFormat}). Future uploads will be benchmarked directly against this video’s format and retention.`
+          : formatChanged
+            ? `You shifted formats from your previous Trial Reel ("${prevTrial.format}") to "${resolvedNewFormat}". Cold-audience behavior is evaluated specifically for this new style rather than your prior format.`
+            : `This Trial Reel continues your "${resolvedNewFormat}" format from your previous test (${prevTrial.date}), allowing a direct A/B comparison of your hook and pacing.`,
+        detectedNewFormat: resolvedNewFormat,
+        detectedNewStory: resolvedNewStory,
         headlineVerdict: highSkip
           ? `Cold-Audience Hook Drop-Off Detected (${skip}% 3s Skip Rate)`
           : 'Strong Non-Follower Hold & Retention Momentum',
@@ -2440,8 +2492,11 @@
     }
 
     saveCreatorLearningEntry({
-      format: state.detectedFormatLabel,
+      fileName: state.fileName,
+      format: resolvedNewFormat,
+      storySummary: resolvedNewStory,
       ratio: state.ratio,
+      duration: state.duration,
       skipRate: state.trialSkipRate,
       watchSec: state.trialWatchSec,
       whatWorked: diagnosis.whatWorkedWell,
@@ -2487,7 +2542,7 @@
     c1.fillText('Trial Reel Insights & Retention Report', M, 166);
 
     const metaParts = [
-      `Content: ${state.detectedFormatLabel}`,
+      `New Video Format: ${diagnosis.detectedNewFormat || state.detectedFormatLabel}`,
       `Ratio: ${state.ratio}`,
       `Insights Reviewed: ${state.trialScreenshots.length} Screenshot(s)`
     ];
@@ -2507,39 +2562,66 @@
     c1.font = '500 26px Inter, sans-serif';
     c1.fillText(creatorParts.join('   •   '), M, 272);
 
-    let y = 356;
+    let y = 348;
 
-    c1.font = '800 38px "Plus Jakarta Sans", Inter, sans-serif';
+    // 1. Key Trial Reel Performance Readout
+    c1.font = '800 36px "Plus Jakarta Sans", Inter, sans-serif';
     const verdictLines = wrapTextLines(c1, diagnosis.headlineVerdict || 'Trial Reel Cold-Audience Diagnosis', CW - 96);
-    c1.font = '500 28px Inter, sans-serif';
+    c1.font = '600 26px Inter, sans-serif';
     const metricsLines = wrapTextLines(c1, diagnosis.extractedMetricsSummary || '', CW - 96);
-    const verdictBoxH = 90 + (verdictLines.length * 48) + 18 + (metricsLines.length * 40) + 34;
+    const verdictBoxH = 84 + (verdictLines.length * 44) + 14 + (metricsLines.length * 36) + 28;
 
     c1.fillStyle = '#ecfdf5';
     c1.strokeStyle = '#6ee7b7';
     c1.lineWidth = 3;
     c1.beginPath();
-    c1.roundRect(M, y, CW, verdictBoxH, 28);
+    c1.roundRect(M, y, CW, verdictBoxH, 26);
     c1.fill();
     c1.stroke();
 
     c1.fillStyle = '#065f46';
-    c1.font = '700 23px "JetBrains Mono", monospace';
-    c1.fillText('KEY TRIAL REEL PERFORMANCE READOUT', M + 48, y + 54);
+    c1.font = '700 22px "JetBrains Mono", monospace';
+    c1.fillText('KEY TRIAL REEL PERFORMANCE READOUT', M + 48, y + 50);
 
     c1.fillStyle = '#06281e';
-    c1.font = '800 38px "Plus Jakarta Sans", Inter, sans-serif';
-    const afterVerdictY = drawLines(c1, verdictLines, M + 48, y + 108, 48);
+    c1.font = '800 36px "Plus Jakarta Sans", Inter, sans-serif';
+    const afterVerdictY = drawLines(c1, verdictLines, M + 48, y + 100, 44);
 
     c1.fillStyle = '#047857';
-    c1.font = '600 28px Inter, sans-serif';
-    drawLines(c1, metricsLines, M + 48, afterVerdictY + 12, 40);
+    c1.font = '600 26px Inter, sans-serif';
+    drawLines(c1, metricsLines, M + 48, afterVerdictY + 10, 36);
 
-    y += verdictBoxH + 38;
+    y += verdictBoxH + 28;
 
+    // 2. New Video vs. Previous Video Format Comparison Card
+    const compTag = (diagnosis.formatComparisonTag || 'FORMAT COMPARISON').toUpperCase();
+    const compText = diagnosis.formatComparisonSummary || 'Evaluated specifically against your new video format.';
+    c1.font = '500 27px Inter, sans-serif';
+    const compLines = wrapTextLines(c1, compText, CW - 96);
+    const compBoxH = 92 + (compLines.length * 38) + 28;
+
+    c1.fillStyle = '#eff6ff';
+    c1.strokeStyle = '#93c5fd';
+    c1.lineWidth = 3;
+    c1.beginPath();
+    c1.roundRect(M, y, CW, compBoxH, 26);
+    c1.fill();
+    c1.stroke();
+
+    c1.fillStyle = '#1d4ed8';
+    c1.font = '700 22px "JetBrains Mono", monospace';
+    c1.fillText(`VIDEO-TO-VIDEO CHECK • ${compTag}`, M + 48, y + 50);
+
+    c1.fillStyle = '#1e3a8a';
+    c1.font = '500 27px Inter, sans-serif';
+    drawLines(c1, compLines, M + 48, y + 96, 38);
+
+    y += compBoxH + 28;
+
+    // 3. What Worked Well + Cold Audience Behavior
     const twoCards = [
       {
-        title: '1. What Worked Well in This Trial Reel',
+        title: '1. What Worked Well in This New Trial Reel',
         body: diagnosis.whatWorkedWell,
         bg: '#f8fafc',
         border: '#cbd5e1',
@@ -2555,56 +2637,60 @@
     ];
 
     twoCards.forEach((card) => {
-      c1.font = '400 29px Inter, sans-serif';
+      c1.font = '400 27px Inter, sans-serif';
       const bodyLines = wrapTextLines(c1, card.body, CW - 96);
-      const boxH = 104 + (bodyLines.length * 42) + 34;
+      const boxH = 94 + (bodyLines.length * 38) + 28;
 
       c1.fillStyle = card.bg;
       c1.strokeStyle = card.border;
       c1.lineWidth = 2.5;
       c1.beginPath();
-      c1.roundRect(M, y, CW, boxH, 26);
+      c1.roundRect(M, y, CW, boxH, 24);
       c1.fill();
       c1.stroke();
 
       c1.fillStyle = card.accent;
-      c1.font = '800 34px "Plus Jakarta Sans", Inter, sans-serif';
-      c1.fillText(card.title, M + 48, y + 60);
+      c1.font = '800 32px "Plus Jakarta Sans", Inter, sans-serif';
+      c1.fillText(card.title, M + 48, y + 54);
 
       c1.fillStyle = '#334155';
-      c1.font = '400 29px Inter, sans-serif';
-      drawLines(c1, bodyLines, M + 48, y + 114, 42);
+      c1.font = '400 27px Inter, sans-serif';
+      drawLines(c1, bodyLines, M + 48, y + 102, 38);
 
-      y += boxH + 34;
+      y += boxH + 26;
     });
 
+    // 4. How to Improve
     const improveList = Array.isArray(diagnosis.howToImprove) ? diagnosis.howToImprove : [];
-    c1.font = '400 29px Inter, sans-serif';
-    const measuredImprove = improveList.slice(0, 5).map((step, idx) =>
+    c1.font = '400 27px Inter, sans-serif';
+    const measuredImprove = improveList.slice(0, 4).map((step, idx) =>
       wrapTextLines(c1, `${idx + 1}.  ${step}`, CW - 96)
     );
     const totalImproveLines = measuredImprove.reduce((acc, lines) => acc + lines.length, 0);
-    const improveBoxH = 112 + (totalImproveLines * 42) + (measuredImprove.length * 16) + 36;
+    const improveBoxH = 100 + (totalImproveLines * 38) + (measuredImprove.length * 12) + 28;
 
     c1.fillStyle = '#fffbeb';
     c1.strokeStyle = '#fde68a';
     c1.lineWidth = 3;
     c1.beginPath();
-    c1.roundRect(M, y, CW, improveBoxH, 28);
+    c1.roundRect(M, y, CW, improveBoxH, 26);
     c1.fill();
     c1.stroke();
 
     c1.fillStyle = '#92400e';
-    c1.font = '800 36px "Plus Jakarta Sans", Inter, sans-serif';
-    c1.fillText('3. How to Improve & Boost Main-Grid Performance', M + 48, y + 64);
+    c1.font = '800 34px "Plus Jakarta Sans", Inter, sans-serif';
+    c1.fillText('3. How to Improve & Boost Main-Grid Performance', M + 48, y + 58);
 
     c1.fillStyle = '#1e293b';
-    c1.font = '400 29px Inter, sans-serif';
-    let impY = y + 120;
+    c1.font = '400 27px Inter, sans-serif';
+    let impY = y + 108;
     measuredImprove.forEach((lines) => {
-      impY = drawLines(c1, lines, M + 48, impY, 42) + 16;
+      impY = drawLines(c1, lines, M + 48, impY, 38) + 12;
     });
 
+    // =========================================================================
+    // PAGE 2: Creator Playbook (Previous vs. New) & Attached Screenshots
+    // =========================================================================
     const p2 = $('pdfPage2Canvas');
     const c2 = p2.getContext('2d');
 
@@ -2625,16 +2711,19 @@
     let y2 = 264;
 
     const playbookLines = [
-      `•  Saved to Your Creator Profile: ${diagnosis.nextExperimentForCreator || 'Keep refining your opening 2 seconds for cold viewers.'}`
+      `•  New Trial Video (${diagnosis.detectedNewFormat || state.detectedFormatLabel}): ${diagnosis.detectedNewStory || state.videoStory || 'Analyzed from attached frames & audio'}`,
+      `•  Next Experiment for You: ${diagnosis.nextExperimentForCreator || 'Keep refining your opening 2 seconds for cold viewers.'}`
     ];
     if (pastHistory.length > 0) {
-      playbookLines.push(`•  Previous Trial Benchmark (${pastHistory[0].date}): ${pastHistory[0].whatWorked}`);
+      const prev = pastHistory[0];
+      const prevStory = prev.storySummary ? ` — "${prev.storySummary.slice(0, 90)}"` : '';
+      playbookLines.push(`•  Previous Trial Benchmark (${prev.date} • ${prev.format}${prevStory}): ${prev.whatWorked}`);
     }
 
-    c2.font = '500 29px Inter, sans-serif';
+    c2.font = '500 28px Inter, sans-serif';
     const measuredPlaybook = playbookLines.map((pl) => wrapTextLines(c2, pl, CW - 96));
     const totalPlaybookLines = measuredPlaybook.reduce((acc, lines) => acc + lines.length, 0);
-    const playBoxH = 112 + (totalPlaybookLines * 42) + (measuredPlaybook.length * 14) + 32;
+    const playBoxH = 112 + (totalPlaybookLines * 40) + (measuredPlaybook.length * 14) + 32;
 
     c2.fillStyle = '#f5f3ff';
     c2.strokeStyle = '#ddd6fe';
@@ -2646,13 +2735,13 @@
 
     c2.fillStyle = '#5b21b6';
     c2.font = '800 36px "Plus Jakarta Sans", Inter, sans-serif';
-    c2.fillText('Your Saved Creator Playbook (Remembered for Next Login)', M + 48, y2 + 64);
+    c2.fillText('Your Saved Creator Playbook (Previous vs. New Trial)', M + 48, y2 + 64);
 
     c2.fillStyle = '#1e1b4b';
-    c2.font = '500 29px Inter, sans-serif';
+    c2.font = '500 28px Inter, sans-serif';
     let pbY = y2 + 120;
     measuredPlaybook.forEach((lines) => {
-      pbY = drawLines(c2, lines, M + 48, pbY, 42) + 14;
+      pbY = drawLines(c2, lines, M + 48, pbY, 40) + 14;
     });
 
     y2 += playBoxH + 46;
@@ -2667,7 +2756,7 @@
       const cols = count <= 2 ? count : 3;
       const gap = 36;
       const cellW = Math.floor((CW - gap * (cols - 1)) / cols);
-      const maxCellH = count <= 3 ? 1350 : 980;
+      const maxCellH = count <= 3 ? 1300 : 950;
 
       for (let i = 0; i < count; i++) {
         const col = i % cols;
