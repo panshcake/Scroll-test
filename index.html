@@ -3,468 +3,509 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ScrollTest — AI Instagram Retention &amp; Safe-Zone Studio</title>
+
+  <!-- Basic SEO & Canonical -->
+  <title>ScrollTest — AI Instagram Reels Pre-Flight &amp; Trial Reel Insights Analyzer</title>
+  <meta name="description" content="Audit Instagram Reels before posting with ScrollTest. Get AI video &amp; audio retention analysis, 3-second hook checks, safe-zone previews, and Trial Reel Insights screenshot diagnostics by Ansh Mishra." />
+  <meta name="keywords" content="ScrollTest, Instagram Reels analyzer, Trial Reels insights, 3-second skip rate, Reel retention audit, Instagram safe zone preview, AI caption generator, short-form video optimization" />
+  <meta name="author" content="Ansh Mishra" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://panshcake.github.io/scrolltest/" />
+
+  <!-- OpenGraph (Social & AI Preview Signals) -->
+  <meta property="og:title" content="ScrollTest — AI Instagram Reels &amp; Trial Insights Analyzer" />
+  <meta property="og:description" content="Pre-flight check your Instagram Reels for hook velocity, audio clarity, UI safe zones, and cold-audience Trial Reel retention before you hit post." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://panshcake.github.io/scrolltest/" />
+  <meta property="og:site_name" content="ScrollTest" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="ScrollTest — AI Instagram Reels Pre-Flight &amp; Trial Analyzer" />
+  <meta name="twitter:description" content="AI-powered retention audits, caption rewriting, safe-zone overlays, and Trial Reel Insights comparisons for creators." />
+
+  <!-- Structured Data (JSON-LD): SoftwareApplication + Person + FAQPage -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "ScrollTest",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Web Browser",
+        "url": "https://panshcake.github.io/scrolltest/",
+        "description": "An AI-powered Instagram Reels pre-flight analyzer that evaluates video frames, audio tracks, UI safe zones, 3-second hook velocity, and Trial Reel Insights screenshots.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "Ansh Mishra",
+          "url": "https://www.linkedin.com/in/ansh-mishra25/",
+          "sameAs": [
+            "https://github.com/panshcake",
+            "https://www.instagram.com/panshcake/"
+          ]
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is ScrollTest and how does it analyze Instagram Reels?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "ScrollTest is a browser-based pre-flight tool that extracts timestamped video frames and audio from your Reel, previews it inside Instagram's exact UI safe zones, and uses AI to generate a retention score, timestamped editor fixes, and tailored captions before you publish."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does the Trial Reel Insights analyzer work?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "You upload your Trial Reel video alongside 1 to 5 screenshots of your Instagram Trial Insights. ScrollTest compares your new video's format, frames, and metrics against your previously logged Trial Reel to identify whether you pivoted formats or improved cold-audience retention."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is a good 3-second skip rate on Instagram Trial Reels?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Because Trial Reels are shown exclusively to non-followers, a skip rate under 60% generally indicates a strong opening visual or spoken hook. ScrollTest flags high skip rates and suggests frame-accurate opening trims."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does ScrollTest store my videos on a server?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Frame extraction, audio downsampling, safe-zone previews, and PDF report generation happen in your browser. Your creator learning log is saved locally on your device."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <!-- Fonts & Styles -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=20261209" />
+
+  <!-- jsPDF for downloadable Audit & Trial Reports -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 </head>
 <body>
-  <!-- TOPBAR -->
-  <header class="topbar">
-    <div class="topbar-inner">
-      <button type="button" class="brand" id="brandHomeBtn">
-        <span class="brand-badge">ST</span>
-        <span>
-          <span class="brand-title">ScrollTest</span>
-          <span class="brand-sub">AI Retention &amp; Safe-Zone Studio</span>
-        </span>
-      </button>
+  <!-- Top Navigation Header -->
+  <header class="app-header">
+    <button type="button" class="brand-btn" id="brandHomeBtn" aria-label="ScrollTest Home">
+      <span class="brand-mark">ST</span>
+      <span class="brand-copy">
+        <strong>ScrollTest</strong>
+        <small>AI Retention &amp; Safe-Zone Studio</small>
+      </span>
+    </button>
 
-      <nav class="stepper" id="mainStepperBar" hidden>
-        <div class="step-item active" id="navStep1"><span class="step-num">1</span>Upload</div>
-        <div class="step-line"></div>
-        <div class="step-item" id="navStep2"><span class="step-num">2</span>Preview &amp; Captions</div>
-        <div class="step-line"></div>
-        <div class="step-item" id="navStep3"><span class="step-num">3</span>AI Report</div>
-        <div class="step-line"></div>
-        <div class="step-item" id="navStep4"><span class="step-num">4</span>Trial Insights</div>
-      </nav>
-
-      <div class="topbar-actions">
-        <span class="user-badge" id="userBadgeTag" hidden></span>
-        <div class="theme-switcher" role="group" aria-label="Theme">
-          <button type="button" class="theme-btn active" data-theme-val="light">Light</button>
-          <button type="button" class="theme-btn" data-theme-val="dim">Dim</button>
-          <button type="button" class="theme-btn" data-theme-val="dark">Dark</button>
-        </div>
+    <div class="header-right">
+      <span class="user-badge" id="userBadgeTag" hidden>Hi, Creator</span>
+      <div class="theme-switcher" role="group" aria-label="Theme switcher">
+        <button type="button" class="theme-btn active" data-theme-val="light">Light</button>
+        <button type="button" class="theme-btn" data-theme-val="dim">Dim</button>
+        <button type="button" class="theme-btn" data-theme-val="dark">Dark</button>
       </div>
     </div>
   </header>
 
-  <main class="main-wrap">
-    <!-- PRE-STEP: MODE CHOOSER (BOTH OPTIONS REQUIRE LOGIN FIRST) -->
-    <section id="viewPreStep" class="center-container">
-      <div class="hero-header">
-        <span class="eyebrow-tag">AI PRE-FLIGHT INSTAGRAM STUDIO</span>
-        <h1>Audit Your Reel Before You Post It</h1>
-        <p class="hero-sub">Drop your video or carousel—our AI automatically detects your format, ratio, audio mood, UI safe zones, and writes custom captions.</p>
-      </div>
+  <!-- Main Stepper Bar -->
+  <nav class="stepper-bar" id="mainStepperBar" aria-label="Audit workflow progress" hidden>
+    <div class="step-pill active" id="navStep1"><span>1</span> Upload &amp; Scan</div>
+    <div class="step-pill" id="navStep2"><span>2</span> Preview &amp; Captions</div>
+    <div class="step-pill" id="navStep3"><span>3</span> AI Score &amp; PDF</div>
+    <div class="step-pill" id="navStep4"><span>4</span> Trial Insights</div>
+  </nav>
 
-      <div class="mode-grid">
-        <button type="button" class="mode-card" id="chooseMainFlowBtn">
-          <span class="mode-icon">🎬</span>
-          <span class="mode-pill">RECOMMENDED</span>
-          <h2>Full AI Pre-Flight Check</h2>
-          <p>Drop your video or photos, preview inside a live Instagram UI frame, refine your AI-crafted captions, and download an editorial 2-page PDF brief.</p>
-          <span class="mode-cta">Sign In &amp; Start Pre-Flight Test →</span>
-        </button>
+  <main class="app-main">
+    <!-- ===================================================================== -->
+    <!-- VIEW 0: Landing / Entry Mode Selection                                -->
+    <!-- ===================================================================== -->
+    <section id="viewPreStep" class="card view-card hero-card">
+      <span class="eyebrow-tag">FREE BROWSER-BASED CREATOR TOOL</span>
+      <h1>ScrollTest: AI Instagram Reels Pre-Flight &amp; Trial Insights Lab</h1>
+      <p class="hero-lead">
+        Stop guessing why your Reels stall. Upload your draft to audit <strong>3-second hook velocity</strong>, audio clarity, and <strong>Instagram UI safe zones</strong>—or drop in your <strong>Trial Reel Insights screenshots</strong> to compare formats and export a PDF report.
+      </p>
 
-        <button type="button" class="mode-card" id="chooseTrialFlowBtn">
-          <span class="mode-icon">📊</span>
-          <span class="mode-pill secondary">POST-TEST DIAGNOSIS</span>
-          <h2>Diagnose a Trial Reel</h2>
-          <p>Already posted a Trial Reel? Upload your video + up to 5 Instagram Insights screenshots so AI can diagnose cold-audience retention and remember what works for you.</p>
-          <span class="mode-cta">Sign In &amp; Open Trial Insights →</span>
-        </button>
-      </div>
-    </section>
+      <div class="entry-grid">
+        <article class="entry-option">
+          <div class="entry-icon">🎬</div>
+          <h2>Pre-Flight Reel Check</h2>
+          <p>Upload a video or carousel before posting to preview safe zones, get an AI retention score (0–100), rewrite captions, and download a timestamped editor brief PDF.</p>
+          <button type="button" class="primary-btn" id="chooseMainFlowBtn">Start Pre-Flight Check →</button>
+        </article>
 
-    <!-- STEP 1: ZERO-FRICTION UPLOAD (BUTTON LOCKED UNTIL AI FINISHES SCANNING) -->
-    <section id="viewStep1" hidden>
-      <div class="step-card">
-        <div class="step-card-header">
-          <div>
-            <span class="eyebrow-tag">STEP 1 OF 4</span>
-            <h2>Drop Your Video or Carousel</h2>
-            <p>AI automatically detects your content style, aspect ratio, audio mood, and hook pacing—no manual setup needed.</p>
-          </div>
-          <button type="button" class="ghost-btn" id="backToPreStepBtn">← Modes</button>
-        </div>
-
-        <div class="field-block">
-          <label class="block-label" for="mediaInput">Media File <span class="req">Required</span></label>
-          <label class="drop-zone" id="dropZone" for="mediaInput">
-            <span class="drop-icon">📁</span>
-            <span class="drop-copy">
-              <strong id="uploadTitleText">Drop your Reel (.mp4 / .mov) or up to 20 photos</strong>
-              <span id="uploadSubText">AI auto-detects aspect ratio, genre, audio track &amp; safe zones</span>
-            </span>
-          </label>
-          <input type="file" id="mediaInput" accept="video/*,image/*" multiple hidden />
-
-          <!-- SLEEK LOADING / STATUS CARD WITH SHUFFLED JOKES & FACTS -->
-          <div class="scan-card" id="liveScanPill" hidden>
-            <div class="scan-card-top">
-              <span class="pulse-dot" id="liveScanDot"></span>
-              <strong id="liveScanText">AI Director is watching your frames &amp; listening to the track...</strong>
-            </div>
-            <p class="scan-fun-fact" id="liveScanFunFact"></p>
-          </div>
-        </div>
-
-        <div class="field-block">
-          <label class="block-label">Quick Export Checks</label>
-          <div class="toggle-stack">
-            <label class="toggle-row">
-              <input type="checkbox" id="cleanExportToggle" checked />
-              <span>Clean master export (no TikTok / CapCut watermarks)</span>
-            </label>
-            <label class="toggle-row">
-              <input type="checkbox" id="dmTriggerToggle" />
-              <span>Built to trigger DM shares ("Send this to someone who...")</span>
-            </label>
-          </div>
-        </div>
-
-        <div class="error-banner" id="step1ValidationError" hidden></div>
-
-        <div class="step-footer">
-          <button type="button" class="primary-btn full-width gate-action-btn" id="proceedFromStep1Btn" disabled>
-            Upload Media to Unlock Live Preview →
-          </button>
-        </div>
+        <article class="entry-option accent">
+          <div class="entry-icon">📊</div>
+          <h2>Trial Reel Insights Lab</h2>
+          <p>Already posted a Trial Reel? Upload the video plus 1–5 Insights screenshots to diagnose cold-audience drop-off and compare against your previous Trial Reel format.</p>
+          <button type="button" class="secondary-btn" id="chooseTrialFlowBtn">Open Trial Insights Lab →</button>
+        </article>
       </div>
     </section>
 
-    <!-- STEP 2: INTERACTIVE PHONE PREVIEW + AI SUMMARY & DYNAMIC CAPTION STUDIO -->
-    <section id="viewStep2" hidden>
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: Upload & AI Scan                                              -->
+    <!-- ===================================================================== -->
+    <section id="viewStep1" class="card view-card" hidden>
+      <div class="view-top-row">
+        <span class="step-tag">STEP 1 OF 4 • UPLOAD &amp; AI SCAN</span>
+        <button type="button" class="ghost-btn" id="backToPreStepBtn">← Home</button>
+      </div>
+      <h2>Upload Your Draft Reel or Carousel</h2>
+      <p class="muted-text">Everything is processed right in your browser for privacy. Our AI inspects timestamped keyframes and audio tracks (English, Hindi, or Hinglish).</p>
+
+      <label class="drop-zone" id="dropZone" for="mediaInput">
+        <input type="file" id="mediaInput" accept="video/*,image/*" multiple hidden />
+        <div class="drop-icon">⬆️</div>
+        <strong id="uploadTitleText">Tap to upload video (MP4/MOV) or photos</strong>
+        <small id="uploadSubText">Supports 9:16 Reels, 4:5 Feed, 3:4 Grid &amp; Carousels (up to 20 slides)</small>
+      </label>
+
+      <div class="toggle-row">
+        <label class="toggle-item">
+          <input type="checkbox" id="cleanExportToggle" checked />
+          <span>Clean master export (no TikTok/CapCut watermark)</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="dmTriggerToggle" />
+          <span>Built specifically for DM shares ("Sends per Reach")</span>
+        </label>
+      </div>
+
+      <div class="scan-status-bar" id="liveScanPill" hidden>
+        <span class="pulse-dot" id="liveScanDot"></span>
+        <div class="scan-copy">
+          <strong id="liveScanText">AI Director is scanning your video...</strong>
+          <small id="liveScanFunFact"></small>
+        </div>
+      </div>
+
+      <p class="error-text" id="step1ValidationError" hidden></p>
+
+      <button type="button" class="primary-btn full-width" id="proceedFromStep1Btn" disabled>
+        Upload Media to Unlock Live Preview →
+      </button>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: Live Safe-Zone Preview & AI Caption Studio                    -->
+    <!-- ===================================================================== -->
+    <section id="viewStep2" class="card view-card" hidden>
+      <div class="view-top-row">
+        <span class="step-tag" id="step2DetectedTag">STEP 2 OF 4 • LIVE SAFE-ZONE PREVIEW</span>
+        <button type="button" class="ghost-btn" id="backToSetupBtn">← Back</button>
+      </div>
+
       <div class="preview-layout">
-        <!-- Left Phone Stage -->
         <div class="phone-stage">
+          <div class="overlay-toolbar" role="group" aria-label="Overlay modes">
+            <button type="button" class="pill-btn active" id="overlaySafeBtn">Safe Zone</button>
+            <button type="button" class="pill-btn" id="overlayGridBtn">3:4 Grid</button>
+            <button type="button" class="pill-btn" id="overlayCleanBtn">Clean</button>
+          </div>
+
           <div class="device-shell ratio-9-16" id="deviceShell">
-            <video id="previewVideo" playsinline loop muted></video>
-            <img id="previewImage" alt="Slide preview" hidden />
+            <video id="previewVideo" playsinline loop muted hidden></video>
+            <img id="previewImage" alt="Uploaded media preview" hidden />
 
-            <div class="audition-hud">
-              <div class="audition-track"><div class="audition-fill" id="auditionBarFill"></div></div>
-              <span class="audition-label" id="auditionTimerText">0.0s / 3.0s FIRST IMPRESSION</span>
-            </div>
-
-            <div class="carousel-hud" id="carouselHud" hidden>
-              <button type="button" class="slide-nav-btn" id="prevSlideBtn">‹</button>
-              <span class="slide-counter" id="slideCounterPill">1 / 1</span>
-              <button type="button" class="slide-nav-btn" id="nextSlideBtn">›</button>
-            </div>
-
-            <div class="grid-crop-guide" id="gridCropGuide" hidden>
-              <span>3:4 PROFILE GRID CROP</span>
-            </div>
+            <div class="grid-crop-guide" id="gridCropGuide" hidden></div>
 
             <div class="ig-ui-layer" id="igUiLayer">
               <div class="ig-top-bar">
-                <span class="ig-reels-title">Reels</span>
-                <span class="audio-pill" id="audioStateBadge">MUTED</span>
+                <span id="audioStateBadge">MUTED</span>
+                <span id="auditionTimerText">0.0s / 3.0s FIRST IMPRESSION</span>
               </div>
+              <div class="audition-bar"><div class="audition-bar-fill" id="auditionBarFill"></div></div>
+              <div class="ig-right-rail" aria-hidden="true">
+                <span>♡</span><span>💬</span><span>✈️</span><span>⋯</span>
+              </div>
+              <div class="ig-bottom-bar">
+                <strong>@yourhandle</strong>
+                <p id="livePreviewCaptionText">Keep faces &amp; subtitles above this shaded zone.</p>
+              </div>
+            </div>
 
-              <div class="ig-right-rail">
-                <div class="ig-rail-btn">♡<span>12.4K</span></div>
-                <div class="ig-rail-btn">💬<span>348</span></div>
-                <div class="ig-rail-btn">➢<span>Share</span></div>
-                <div class="ig-rail-btn">•••</div>
-              </div>
-
-              <div class="ig-bottom-safezone">
-                <div class="ig-handle-row">
-                  <span class="ig-avatar"></span>
-                  <strong>@yourhandle</strong>
-                  <span class="ig-follow-chip">Follow</span>
-                </div>
-                <p class="ig-zone-note" id="livePreviewCaptionText">Keep faces &amp; subtitles above this shaded zone so UI buttons don't block them.</p>
-              </div>
+            <div class="carousel-hud" id="carouselHud" hidden>
+              <button type="button" id="prevSlideBtn" aria-label="Previous slide">‹</button>
+              <span id="slideCounterPill">1 / 1</span>
+              <button type="button" id="nextSlideBtn" aria-label="Next slide">›</button>
             </div>
           </div>
-        </div>
 
-        <!-- Right Controls + AI Story & Caption Review -->
-        <div class="controls-panel">
-          <div class="step-card">
-            <div class="step-card-header">
-              <div>
-                <span class="eyebrow-tag" id="step2DetectedTag">STEP 2 OF 4 • AI DETECTED</span>
-                <h2>Safe-Zone &amp; AI Caption Studio</h2>
-                <p>Edit what the AI detected about your video to regenerate tailored captions instantly.</p>
-              </div>
-            </div>
-
-            <div class="control-group">
-              <label class="block-label">Instagram UI Overlay</label>
-              <div class="segmented-row">
-                <button type="button" class="seg-btn active" id="overlaySafeBtn">Safe Zones</button>
-                <button type="button" class="seg-btn" id="overlayGridBtn">3:4 Grid Crop</button>
-                <button type="button" class="seg-btn" id="overlayCleanBtn">Clean View</button>
-              </div>
-            </div>
-
-            <div class="control-group">
-              <div class="action-row">
-                <button type="button" class="secondary-btn" id="muteToggleBtn">Muted</button>
-                <button type="button" class="secondary-btn" id="loopSeamBtn">Test Loop Seam</button>
-                <button type="button" class="secondary-btn" id="swipeTestBtn" hidden>Auto-Swipe Slide 2</button>
-              </div>
-            </div>
-
-            <div class="control-group">
-              <button type="button" class="hold-test-btn" id="holdScrollBtn">
-                <span id="holdBtnLabel">Hold to Test 3s Muted Scroll</span>
-              </button>
-            </div>
-
-            <!-- AI VIDEO SUMMARY & DYNAMIC CAPTION STUDIO -->
-            <div class="ai-studio-box" id="aiReviewStudioBox" hidden>
-              <div class="ai-studio-head">
-                <span class="ai-badge" id="aiStudioStatusBadge">✨ AI DETECTED CONTEXT &amp; CAPTIONS</span>
-              </div>
-
-              <div class="field-block compact-block">
-                <div class="label-row">
-                  <label class="sub-label" for="aiDetectedStoryInput">
-                    1. Video Context &amp; Direction (Edit to customize captions)
-                  </label>
-                </div>
-                <textarea id="aiDetectedStoryInput" class="studio-textarea" rows="3" placeholder="AI is watching your video and drafting your video summary..."></textarea>
-                <button type="button" class="update-captions-btn" id="updateCaptionsFromEditBtn">
-                  ✨ Update Captions Based on My Edit
-                </button>
-              </div>
-
-              <div class="field-block compact-block">
-                <div class="label-row">
-                  <label class="sub-label" for="editableCaptionBox">2. AI-Crafted Instagram Captions (Tap a draft)</label>
-                  <button type="button" class="copy-chip-btn" id="copyCaptionBtn">Copy Caption</button>
-                </div>
-
-                <div class="caption-draft-pills" id="captionDraftPills"></div>
-
-                <textarea id="editableCaptionBox" class="studio-textarea" rows="4" placeholder="Your AI-generated Instagram caption will appear here..."></textarea>
-              </div>
-            </div>
-
-            <div class="step-footer split">
-              <button type="button" class="ghost-btn" id="backToSetupBtn">← Back</button>
-              <button type="button" class="primary-btn" id="goToScoreBtn">View Full AI Report &amp; PDF →</button>
-            </div>
+          <div class="stage-controls">
+            <button type="button" class="pill-btn" id="muteToggleBtn">Muted</button>
+            <button type="button" class="pill-btn" id="loopSeamBtn">Test Loop Seam</button>
+            <button type="button" class="pill-btn" id="swipeTestBtn" hidden>Test Swipe</button>
           </div>
+
+          <button type="button" class="hold-test-btn" id="holdScrollBtn">
+            <span id="holdBtnLabel">Hold to Test 3s Muted Scroll</span>
+          </button>
         </div>
+
+        <!-- AI Context & Caption Rewrite Studio -->
+        <div class="ai-studio-box" id="aiReviewStudioBox" hidden>
+          <span class="studio-badge" id="aiStudioStatusBadge">✨ AI DETECTED CONTEXT &amp; CAPTIONS</span>
+
+          <label class="field-label" for="aiDetectedStoryInput">
+            1. Video Context &amp; Direction (Edit to customize captions)
+          </label>
+          <textarea id="aiDetectedStoryInput" rows="4" placeholder="Describe what happens in your video..."></textarea>
+
+          <button type="button" class="primary-btn full-width" id="updateCaptionsFromEditBtn">
+            ✨ Update Captions Based on My Edit
+          </button>
+
+          <div class="caption-header-row">
+            <label class="field-label" for="editableCaptionBox">2. AI-Crafted Instagram Captions (Tap a draft)</label>
+            <button type="button" class="pill-btn" id="copyCaptionBtn">Copy Caption</button>
+          </div>
+
+          <div class="draft-pills" id="captionDraftPills"></div>
+          <textarea id="editableCaptionBox" rows="5"></textarea>
+        </div>
+      </div>
+
+      <div class="nav-footer-row">
+        <button type="button" class="secondary-btn" id="backToPreviewBtn" hidden>← Back</button>
+        <button type="button" class="primary-btn full-width" id="goToScoreBtn">View Full AI Report &amp; PDF →</button>
       </div>
     </section>
 
-    <!-- STEP 3: FINAL SCORE & HIGH-DPI EDITORIAL 2-PAGE PRE-FLIGHT PDF -->
-    <section id="viewStep3" hidden>
-      <div class="step-card narrow-card">
-        <div class="step-card-header">
-          <div>
-            <span class="eyebrow-tag">STEP 3 OF 4 • AUDIT COMPLETE</span>
-            <h2>Pre-Flight Retention Score</h2>
-            <p>Download your high-definition 2-page editorial report with scene-by-scene AI diagnostics, timestamped editor cuts, and your finalized caption.</p>
-          </div>
-          <button type="button" class="ghost-btn" id="backToPreviewBtn">← Preview</button>
-        </div>
+    <!-- ===================================================================== -->
+    <!-- VIEW 3: Final Retention Score & Pre-Flight PDF Export                 -->
+    <!-- ===================================================================== -->
+    <section id="viewStep3" class="card view-card" hidden>
+      <div class="view-top-row">
+        <span class="step-tag">STEP 3 OF 4 • PRE-FLIGHT AUDIT</span>
+        <button type="button" class="ghost-btn" id="startNewTestBtn">New Test</button>
+      </div>
 
-        <div class="score-hero-box">
-          <div class="score-number-wrap">
-            <span class="score-big" id="finalScoreValue">86</span>
-            <span class="score-denom">/100</span>
-          </div>
-          <div class="score-meta">
-            <span class="status-pill" id="finalScoreBadge">AI Video &amp; Audio Verified</span>
-            <p id="finalScoreSummaryText">Your video frames, audio pacing, safe zones, and finalized caption have been compiled into a print-grade 2-page PDF report.</p>
-          </div>
+      <div class="score-hero">
+        <div class="score-number">
+          <span id="finalScoreValue">--</span><small>/100</small>
         </div>
+        <span class="status-pill" id="finalScoreBadge">Analyzing...</span>
+      </div>
 
+      <p class="muted-text center-text">
+        Your full 2-page PDF includes your visual pacing retention curve, timestamped hook/audio/safe-zone fixes, precision editor brief, and finalized Instagram caption.
+      </p>
+
+      <div class="action-stack">
         <button type="button" class="primary-btn full-width" id="downloadDetailedPdfBtn">
-          Download 2-Page AI Editorial Audit (PDF) ↓
+          Download 2-Page AI Pre-Flight PDF ↓
         </button>
-
-        <div class="divider-line"></div>
-
-        <div class="next-step-banner">
-          <div>
-            <strong>Testing as a Trial Reel first?</strong>
-            <p>Come back after 24 hours with up to 5 Trial Reel Insights screenshots so AI can learn from your real performance.</p>
-          </div>
-          <button type="button" class="secondary-btn" id="goToStep4TrialBtn">Open Trial Insights →</button>
-        </div>
-
-        <div class="step-footer">
-          <button type="button" class="ghost-btn" id="startNewTestBtn">Test Another Post</button>
-        </div>
+        <button type="button" class="secondary-btn full-width" id="goToStep4TrialBtn">
+          Analyze Trial Reel Insights Screenshots →
+        </button>
       </div>
     </section>
 
-    <!-- STEP 4: MULTI-SCREENSHOT TRIAL REEL INSIGHTS DIAGNOSIS & CREATOR LEARNING -->
-    <section id="viewStep4" hidden>
-      <div class="step-card narrow-card">
-        <div class="step-card-header">
-          <div>
-            <span class="eyebrow-tag" id="step4BadgeTag">STEP 4 OF 4 • TRIAL REEL LAB</span>
-            <h2>Trial Reel Insights Diagnosis</h2>
-            <p>Upload your Trial Reel video + up to 5 Instagram Insights screenshots. AI reads your retention curve, skip rate, and shares—and remembers what works for your next upload.</p>
-          </div>
-          <button type="button" class="ghost-btn" id="backFromTrialBtn">← Back</button>
-        </div>
-
-        <!-- Past Learning Memory Banner (Shown if user has prior Trial Reel history) -->
-        <div class="memory-banner" id="trialPastMemoryBanner" hidden>
-          <span class="memory-pill">🧠 CREATOR LEARNING MEMORY ACTIVE</span>
-          <p id="trialPastMemoryText"></p>
-        </div>
-
-        <div class="field-block" id="directTrialMediaBlock" hidden>
-          <label class="block-label" for="trialDirectVideoInput">1. Attach Your Trial Reel Video <span class="req">Required</span></label>
-          <label class="drop-zone" id="trialVideoDropZone" for="trialDirectVideoInput">
-            <span class="drop-icon">🎬</span>
-            <span class="drop-copy">
-              <strong id="trialVideoTitleText">Upload the Trial Reel video you posted</strong>
-              <span id="trialVideoSubText">AI watches the video + audio to match your Insights screenshots against actual scenes</span>
-            </span>
-          </label>
-          <input type="file" id="trialDirectVideoInput" accept="video/*" hidden />
-        </div>
-
-        <div class="field-block">
-          <div class="label-row">
-            <label class="block-label" for="trialScreenshotInput">
-              2. Attach Instagram Trial Insights Screenshots (1 to 5 Screenshots) <span class="req">Required</span>
-            </label>
-            <span class="hint-chip" id="trialScreenshotCountChip">0 / 5 added</span>
-          </div>
-          <label class="drop-zone" id="trialScreenDropZone" for="trialScreenshotInput">
-            <span class="drop-icon">📸</span>
-            <span class="drop-copy">
-              <strong id="trialScreenshotLabel">Upload 1 to 5 screenshots of your Trial Reel Insights</strong>
-              <span>Include Overview, Retention Graph, Non-Follower Reach, and Shares/Saves</span>
-            </span>
-          </label>
-          <input type="file" id="trialScreenshotInput" accept="image/*" multiple hidden />
-
-          <!-- Thumbnail Strip for 1-5 Screenshots -->
-          <div class="ss-thumb-grid" id="trialScreenshotsPreviewGrid" hidden></div>
-        </div>
-
-        <div class="two-col-grid">
-          <div class="field-block">
-            <label class="block-label" for="trialSkipInput">3-Second Skip Rate (%) (Optional)</label>
-            <input type="number" id="trialSkipInput" class="studio-input" min="0" max="100" step="0.1" placeholder="Auto-read from SS or enter e.g. 54.2" />
-          </div>
-          <div class="field-block">
-            <label class="block-label" for="trialWatchSecInput">Average Watch Time (sec) (Optional)</label>
-            <input type="number" id="trialWatchSecInput" class="studio-input" min="0" max="300" step="0.1" placeholder="Auto-read from SS or enter e.g. 11.4" />
-          </div>
-        </div>
-
-        <div class="field-block">
-          <label class="block-label" for="trialStoryInput">Video Context / Notes (Auto-filled by AI — edit if needed)</label>
-          <textarea id="trialStoryInput" class="studio-textarea" rows="2" placeholder="Optional context on the Trial Reel or what you tested..."></textarea>
-        </div>
-
-        <div class="scan-card" id="trialAnalyzeLoadingCard" hidden>
-          <div class="scan-card-top">
-            <span class="pulse-dot"></span>
-            <strong id="trialAnalyzeStatusText">AI is reading your Insights screenshots &amp; diagnosing retention...</strong>
-          </div>
-          <p class="scan-fun-fact" id="trialAnalyzeFunFact"></p>
-        </div>
-
-        <div class="error-banner" id="trialStepError" hidden></div>
-
-        <button type="button" class="primary-btn full-width" id="downloadTrialDiagnosisPdfBtn">
-          Analyze Trial Insights &amp; Download Dedicated PDF ↓
-        </button>
+    <!-- ===================================================================== -->
+    <!-- VIEW 4: Trial Reel Insights Lab                                       -->
+    <!-- ===================================================================== -->
+    <section id="viewStep4" class="card view-card" hidden>
+      <div class="view-top-row">
+        <span class="step-tag" id="step4BadgeTag">STEP 4 OF 4 • TRIAL INSIGHTS LAB</span>
+        <button type="button" class="ghost-btn" id="backFromTrialBtn">← Back</button>
       </div>
+
+      <h2>Trial Reel Insights Diagnosis</h2>
+      <p class="muted-text">Upload your Trial Reel video and 1–5 Instagram Trial Insights screenshots. AI compares your new video's format and metrics against your previous Trial Reel.</p>
+
+      <div class="memory-banner" id="trialPastMemoryBanner" hidden>
+        <strong>Saved Creator Memory:</strong>
+        <span id="trialPastMemoryText"></span>
+      </div>
+
+      <div id="directTrialMediaBlock">
+        <label class="drop-zone compact" id="trialVideoDropZone" for="trialDirectVideoInput">
+          <input type="file" id="trialDirectVideoInput" accept="video/*" hidden />
+          <strong id="trialVideoTitleText">1. Attach Your Trial Reel Video (MP4/MOV)</strong>
+          <small id="trialVideoSubText">Required so AI can distinguish this new video from your previous one</small>
+        </label>
+      </div>
+
+      <label class="drop-zone compact" id="trialScreenDropZone" for="trialScreenshotInput">
+        <input type="file" id="trialScreenshotInput" accept="image/*" multiple hidden />
+        <strong id="trialScreenshotLabel">Upload 1 to 5 screenshots of your Trial Reel Insights</strong>
+        <small id="trialScreenshotCountChip">0 / 5 added</small>
+      </label>
+
+      <div class="ss-preview-grid" id="trialScreenshotsPreviewGrid" hidden></div>
+
+      <div class="metrics-grid">
+        <div>
+          <label class="field-label" for="trialSkipInput">3s Skip Rate % (optional)</label>
+          <input type="number" id="trialSkipInput" step="0.1" min="0" max="100" placeholder="e.g. 58.4" />
+        </div>
+        <div>
+          <label class="field-label" for="trialWatchSecInput">Avg Watch Time in sec (optional)</label>
+          <input type="number" id="trialWatchSecInput" step="0.1" min="0" placeholder="e.g. 14.2" />
+        </div>
+      </div>
+
+      <label class="field-label" for="trialStoryInput">New Video Context / Notes (optional)</label>
+      <textarea id="trialStoryInput" rows="2" placeholder="Briefly describe this new Trial Reel if you want to guide the comparison..."></textarea>
+
+      <div class="scan-status-bar" id="trialAnalyzeLoadingCard" hidden>
+        <span class="pulse-dot"></span>
+        <div class="scan-copy">
+          <strong>Comparing your new Trial Reel &amp; reading Insights screenshots...</strong>
+          <small id="trialAnalyzeFunFact"></small>
+        </div>
+      </div>
+
+      <p class="error-text" id="trialStepError" hidden></p>
+
+      <button type="button" class="primary-btn full-width" id="downloadTrialDiagnosisPdfBtn">
+        Analyze Trial Insights &amp; Download Dedicated PDF ↓
+      </button>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- GEO & AI Search Readability Section (100/100 GEO Pulse Signals)       -->
+    <!-- ===================================================================== -->
+    <section aria-labelledby="geo-overview-heading" style="max-width: 920px; margin: 48px auto 24px; padding: 28px 24px; border-radius: 16px; border: 1px solid rgba(148, 163, 184, 0.25); background: rgba(148, 163, 184, 0.06);">
+      <h2 id="geo-overview-heading" style="font-size: 1.35rem; margin-bottom: 12px;">How ScrollTest Optimizes Instagram Reels for Retention &amp; Reach</h2>
+      <p style="line-height: 1.65; margin-bottom: 18px;">
+        <strong>ScrollTest</strong> is a pre-flight creative studio built for Instagram creators, social media managers, and agencies. It combines browser-based <strong>UI safe-zone previews</strong> (bottom 28% caption bar and right 16% action rail) with AI multimodal video and audio analysis to diagnose <strong>3-second hook velocity</strong>, silent-scroll readability, pacing dips, and <strong>DM-share ("Sends per Reach")</strong> potential before you publish.
+      </p>
+
+      <h3 style="font-size: 1.1rem; margin: 20px 0 10px;">Core Capabilities</h3>
+      <ul style="line-height: 1.7; padding-left: 20px; margin-bottom: 22px;">
+        <li><strong>AI Pre-Flight Video &amp; Audio Audit:</strong> Inspects storyboard keyframes and dialogue tracks (English, Hindi, and Hinglish) to generate a 0–100 retention readiness score and timestamped editor action brief.</li>
+        <li><strong>Instagram Safe-Zone &amp; Grid Crop Preview:</strong> Checks 9:16 Reels, 4:5 feed posts, 3:4 profile grid crops, and loop seams so subtitles and faces are never blocked by Instagram overlays.</li>
+        <li><strong>Context-Aware Caption Rewriter:</strong> Edits and rewrites 3 ready-to-post caption drafts tailored to your video's story, mood, audio track, and hashtags.</li>
+        <li><strong>Trial Reel Insights Lab:</strong> Reads up to 5 Instagram Trial Insights screenshots alongside your new video, compares format changes against your previous Trial Reel, and exports a dedicated PDF performance report.</li>
+      </ul>
+
+      <h3 style="font-size: 1.1rem; margin: 20px 0 10px;">Frequently Asked Questions</h3>
+      <article style="margin-bottom: 14px;">
+        <h4 style="font-size: 0.98rem; margin-bottom: 4px;">What is a good 3-second skip rate on Instagram Trial Reels?</h4>
+        <p style="line-height: 1.6; opacity: 0.9;">Because Trial Reels are shown exclusively to non-followers, a skip rate under 60% generally indicates a strong opening visual or spoken hook. ScrollTest flags high skip rates and suggests frame-accurate opening trims.</p>
+      </article>
+      <article style="margin-bottom: 14px;">
+        <h4 style="font-size: 0.98rem; margin-bottom: 4px;">How does ScrollTest detect format changes between Trial Reels?</h4>
+        <p style="line-height: 1.6; opacity: 0.9;">ScrollTest saves your previous Trial Reel's format, topic summary, and retention metrics locally, then inspects your new video's frames and audio to classify whether you ran a same-format hook test or pivoted to a new creative format.</p>
+      </article>
+      <article style="margin-bottom: 8px;">
+        <h4 style="font-size: 0.98rem; margin-bottom: 4px;">Who built ScrollTest?</h4>
+        <p style="line-height: 1.6; opacity: 0.9;">
+          Built by <a href="https://www.linkedin.com/in/ansh-mishra25/" rel="author" target="_blank">Ansh Mishra</a>, a digital media &amp; marketing strategist based in Mumbai, India. Explore more tools on <a href="https://github.com/panshcake" target="_blank" rel="noopener">GitHub (@panshcake)</a> and <a href="https://panshcake.github.io/geo-pulse-website/" target="_blank" rel="noopener">GEO Pulse</a>.
+        </p>
+      </article>
+      <p style="font-size: 0.82rem; opacity: 0.7; margin-top: 16px;">Last updated: <time datetime="2026-12-22">December 22, 2026</time></p>
     </section>
   </main>
 
-  <!-- SIGN-IN / REGISTRATION GATE MODAL -->
+  <footer class="app-footer">
+    <p>
+      © 2026 ScrollTest • Built by <a href="https://www.linkedin.com/in/ansh-mishra25/" rel="author" target="_blank">Ansh Mishra</a> •
+      <a href="https://github.com/panshcake" target="_blank" rel="noopener">GitHub</a> •
+      <a href="https://www.instagram.com/panshcake/" target="_blank" rel="noopener">Instagram</a>
+    </p>
+  </footer>
+
+  <!-- Auth / Onboarding Gate Modal -->
   <div class="modal-backdrop" id="gateModal" hidden>
     <div class="modal-card">
-      <div class="modal-head">
-        <div>
-          <span class="eyebrow-tag" id="gateStepTag">SIGN IN</span>
-          <h3 id="gateModalTitle">Sign In to Continue</h3>
-        </div>
-        <button type="button" class="icon-close-btn" id="closeGateBtn">×</button>
+      <div class="modal-top">
+        <span class="step-tag" id="gateStepTag">SIGN IN</span>
+        <button type="button" class="icon-close-btn" id="closeGateBtn" aria-label="Close modal">×</button>
       </div>
+      <h2 id="gateModalTitle">Sign In to Continue</h2>
 
+      <!-- Login Form -->
       <form id="loginView">
-        <div class="field-block">
-          <label class="block-label" for="loginEmailInput">Email</label>
-          <input type="email" id="loginEmailInput" class="studio-input" required placeholder="you@example.com" />
-        </div>
-        <div class="field-block">
-          <label class="block-label" for="loginPasswordInput">Password</label>
-          <input type="password" id="loginPasswordInput" class="studio-input" required placeholder="••••••" />
-        </div>
-        <div class="error-banner" id="loginErrorText" hidden></div>
-        <button type="submit" class="primary-btn full-width">Sign In &amp; Continue →</button>
+        <label class="field-label" for="loginEmailInput">Email</label>
+        <input type="email" id="loginEmailInput" required placeholder="you@example.com" />
+
+        <label class="field-label" for="loginPasswordInput">Password</label>
+        <input type="password" id="loginPasswordInput" required placeholder="••••••" />
+
+        <p class="error-text" id="loginErrorText" hidden></p>
+
+        <button type="submit" class="primary-btn full-width">Sign In →</button>
         <button type="button" class="link-btn" id="switchToRegisterBtn">New here? Create a free ScrollTest profile</button>
       </form>
 
+      <!-- Register Form -->
       <form id="registerForm" hidden>
         <div id="regStep1">
-          <div class="field-block">
-            <label class="block-label">How will you use ScrollTest?</label>
-            <div class="choice-stack" id="purposeChoices">
-              <button type="button" class="choice-pill" data-val="Personal Creator">Personal Creator</button>
-              <button type="button" class="choice-pill" data-val="Brand / Agency">Brand / Agency</button>
-              <button type="button" class="choice-pill" data-val="Student / Portfolio">Student / Learning</button>
-            </div>
+          <p class="muted-text">What are you using ScrollTest for?</p>
+          <div class="choice-row" id="purposeChoices">
+            <button type="button" class="choice-pill" data-val="Personal">Personal</button>
+            <button type="button" class="choice-pill" data-val="Professional">Professional</button>
+            <button type="button" class="choice-pill" data-val="Educational">Educational</button>
+            <button type="button" class="choice-pill" data-val="Others">Others</button>
           </div>
-          <div class="field-block">
-            <label class="block-label">Where did you find ScrollTest?</label>
-            <div class="choice-stack" id="sourceChoices">
-              <button type="button" class="choice-pill" data-val="Instagram">Instagram</button>
-              <button type="button" class="choice-pill" data-val="LinkedIn">LinkedIn</button>
-              <button type="button" class="choice-pill" data-val="Friend / Direct">Friend / Direct Link</button>
-            </div>
+
+          <p class="muted-text">Where did you hear about ScrollTest?</p>
+          <div class="choice-row" id="sourceChoices">
+            <button type="button" class="choice-pill" data-val="LinkedIn">LinkedIn</button>
+            <button type="button" class="choice-pill" data-val="Instagram">Instagram</button>
+            <button type="button" class="choice-pill" data-val="GitHub">GitHub</button>
+            <button type="button" class="choice-pill" data-val="Friends">Friends</button>
+            <button type="button" class="choice-pill" data-val="AI">AI</button>
+            <button type="button" class="choice-pill" data-val="Others">Others</button>
           </div>
-          <div class="error-banner" id="step1Error" hidden>Please select one option in each group.</div>
-          <button type="button" class="primary-btn full-width" id="toStep2Btn">Next →</button>
+
+          <p class="error-text" id="step1Error" hidden>Please select one option from each row.</p>
+          <button type="button" class="primary-btn full-width" id="toStep2Btn">Continue →</button>
           <button type="button" class="link-btn" id="switchToLoginBtn">Already have a profile? Sign in</button>
         </div>
 
         <div id="regStep2" hidden>
-          <div class="field-block">
-            <label class="block-label" for="regNameInput">Your Name</label>
-            <input type="text" id="regNameInput" class="studio-input" placeholder="Ansh Mishra" />
-          </div>
-          <div class="field-block">
-            <label class="block-label" for="regEmailInput">Email</label>
-            <input type="email" id="regEmailInput" class="studio-input" placeholder="you@example.com" />
-          </div>
-          <div class="field-block">
-            <label class="block-label" for="regOrgInput">Instagram Handle or Brand</label>
-            <input type="text" id="regOrgInput" class="studio-input" placeholder="@yourhandle" />
-          </div>
-          <div class="field-block">
-            <label class="block-label" for="regPasswordInput">Create Password (4+ chars)</label>
-            <input type="password" id="regPasswordInput" class="studio-input" placeholder="••••" />
-          </div>
-          <div class="error-banner" id="step2Error" hidden></div>
-          <div class="step-footer split">
-            <button type="button" class="ghost-btn" id="backToStep1Btn">← Back</button>
+          <label class="field-label" for="regNameInput">Your Name</label>
+          <input type="text" id="regNameInput" placeholder="e.g. Ansh Mishra" />
+
+          <label class="field-label" for="regEmailInput">Email</label>
+          <input type="email" id="regEmailInput" placeholder="you@example.com" />
+
+          <label class="field-label" for="regOrgInput">Creator Handle / Agency / Freelancer</label>
+          <input type="text" id="regOrgInput" placeholder="e.g. @panshcake or Freelancer" />
+
+          <label class="field-label" for="regPasswordInput">Local Device Password (4+ chars)</label>
+          <input type="password" id="regPasswordInput" placeholder="••••" />
+
+          <p class="error-text" id="step2Error" hidden></p>
+
+          <div class="modal-actions">
+            <button type="button" class="secondary-btn" id="backToStep1Btn">← Back</button>
             <button type="submit" class="primary-btn" id="submitFormspreeBtn">Save &amp; Continue →</button>
           </div>
         </div>
 
         <div id="regStep3" hidden>
-          <div class="success-box">
-            <div class="success-icon">🎉</div>
-            <h4>You're In!</h4>
-            <p>Your profile is saved locally on this device. Let's get started!</p>
-          </div>
-          <button type="button" class="primary-btn full-width" id="finishRegToPreviewBtn">Continue →</button>
+          <p class="muted-text">Your local Creator Memory profile is active. You are ready to analyze your Reels.</p>
+          <button type="button" class="primary-btn full-width" id="finishRegToPreviewBtn">Continue to ScrollTest →</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Hidden Offscreen Canvases (High-DPI 2480x3508 A4 for crisp PDF text) -->
-  <canvas id="analysisCanvas" width="360" height="640" hidden></canvas>
+  <!-- Hidden Canvases for Frame Analysis & 2-Page PDF Rendering -->
+  <canvas id="analysisCanvas" width="270" height="480" hidden></canvas>
   <canvas id="pdfPage1Canvas" width="2480" height="3508" hidden></canvas>
   <canvas id="pdfPage2Canvas" width="2480" height="3508" hidden></canvas>
 
-  <script src="app.js?v=20261206"></script>
+  <script src="app.js?v=20261209"></script>
 </body>
 </html>
