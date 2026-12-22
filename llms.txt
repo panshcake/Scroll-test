@@ -1,0 +1,17 @@
+# ScrollTest
+
+> AI-powered Instagram Reels pre-flight & Trial Reel Insights analyzer built by Ansh Mishra.
+
+ScrollTest is a free, browser-based creative studio for Instagram creators, social media managers, and agencies. It previews drafts inside exact Instagram UI safe zones and uses multimodal AI to audit 3-second hook velocity, audio clarity, pacing, captions, and Trial Reel Insights screenshots before and after publishing.
+
+## Core Capabilities
+- **AI Pre-Flight Video & Audio Audit**: Extracts storyboard keyframes and dialogue tracks (English, Hindi, Hinglish) to generate a 0–100 retention score and timestamped editor action brief.
+- **Instagram Safe-Zone & Grid Crop Preview**: Overlays 9:16 Reels, 4:5 Feed, and 3:4 profile grid crop guides so faces and subtitles are never covered by Instagram's bottom caption bar or right action rail.
+- **Context-Aware Caption Rewriter**: Rewrites 3 tailored Instagram caption drafts based on the creator's edited video context, audio track, and hashtags.
+- **Trial Reel Insights Lab**: Reads 1–5 Instagram Trial Insights screenshots alongside the video, compares format changes against the creator's previously logged Trial Reel, and exports a dedicated PDF report.
+
+## Links
+- [Live App](https://panshcake.github.io/Scroll-test/)
+- [Author — Ansh Mishra (LinkedIn)](https://www.linkedin.com/in/ansh-mishra25/)
+- [GitHub (@panshcake)](https://github.com/panshcake)
+- [GEO Pulse](https://panshcake.github.io/geo-pulse-website/)
