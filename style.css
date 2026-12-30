@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SCROLLTEST — OBSIDIAN BENTO GLASS DESIGN SYSTEM
+   SCROLLTEST — OBSIDIAN BENTO GLASS DESIGN SYSTEM (MOBILE-FIRST FIXED)
    ========================================================================== */
 :root,
 html[data-theme="dark"] {
@@ -65,6 +65,7 @@ html[data-theme="light"] {
 
 html {
   scroll-behavior: smooth;
+  overflow-x: hidden;
 }
 
 body {
@@ -72,6 +73,7 @@ body {
   background: var(--bg-page);
   color: var(--text-main);
   min-height: 100vh;
+  width: 100%;
   overflow-x: hidden;
   line-height: 1.55;
   position: relative;
@@ -138,35 +140,38 @@ html[data-theme="light"] .orb {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(8, 8, 12, 0.68);
+  background: rgba(8, 8, 12, 0.78);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--border-color);
+  width: 100%;
 }
 
 html[data-theme="light"] .topbar {
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.85);
 }
 
 .topbar-inner {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 12px 20px;
+  padding: 12px 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   background: none;
   border: none;
   color: inherit;
   cursor: pointer;
   text-align: left;
+  flex-shrink: 0;
 }
 
 .brand-badge {
@@ -181,6 +186,7 @@ html[data-theme="light"] .topbar {
   color: #fff;
   background: linear-gradient(135deg, #7c3aed, #f59e0b);
   box-shadow: 0 6px 18px rgba(124, 58, 237, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+  flex-shrink: 0;
 }
 
 .brand-logo-img {
@@ -196,12 +202,14 @@ html[data-theme="light"] .topbar {
   font-weight: 800;
   font-size: 16px;
   letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
 .brand-sub {
   display: block;
   font-size: 11px;
   color: var(--text-soft);
+  white-space: nowrap;
 }
 
 /* Stepper */
@@ -218,6 +226,7 @@ html[data-theme="light"] .topbar {
   font-size: 12px;
   font-weight: 600;
   color: var(--text-soft);
+  white-space: nowrap;
 }
 
 .step-item.active {
@@ -254,16 +263,22 @@ html[data-theme="light"] .topbar {
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .user-badge {
   font-size: 12px;
   font-weight: 600;
-  padding: 5px 11px;
+  padding: 6px 12px;
   border-radius: 999px;
   background: var(--bg-subtle);
   border: 1px solid var(--border-color);
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .theme-switcher {
@@ -272,6 +287,7 @@ html[data-theme="light"] .topbar {
   border-radius: 999px;
   background: var(--bg-subtle);
   border: 1px solid var(--border-color);
+  flex-shrink: 0;
 }
 
 .theme-btn {
@@ -284,6 +300,7 @@ html[data-theme="light"] .topbar {
   border-radius: 999px;
   cursor: pointer;
   transition: all 0.2s ease;
+  white-space: nowrap;
 }
 
 .theme-btn.active {
@@ -298,13 +315,14 @@ html[data-theme="light"] .topbar {
   z-index: 1;
   max-width: 1140px;
   margin: 0 auto;
-  padding: 36px 20px 80px;
+  padding: 28px 16px 72px;
+  width: 100%;
 }
 
 .center-container {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 24px;
 }
 
 /* Glass Card */
@@ -316,10 +334,11 @@ html[data-theme="light"] .topbar {
   border: 1px solid var(--border-color);
   border-radius: 24px;
   box-shadow: var(--shadow-card);
+  width: 100%;
 }
 
 .step-card {
-  padding: 30px;
+  padding: 28px;
 }
 
 .narrow-card {
@@ -344,24 +363,32 @@ html[data-theme="light"] .topbar {
 .eyebrow-tag {
   display: inline-block;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   color: var(--accent-blue);
   background: rgba(139, 92, 246, 0.14);
   border: 1px solid rgba(139, 92, 246, 0.3);
   padding: 5px 12px;
   border-radius: 999px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 h1 {
   font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: clamp(2rem, 4.4vw, 3.35rem);
+  font-size: clamp(1.85rem, 4.4vw, 3.35rem);
   font-weight: 800;
   line-height: 1.08;
   letter-spacing: -0.03em;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
+}
+
+h2 {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: clamp(1.35rem, 3vw, 1.85rem);
+  font-weight: 800;
+  line-height: 1.2;
+  margin-bottom: 8px;
 }
 
 .gradient-text {
@@ -371,10 +398,10 @@ h1 {
 }
 
 .hero-sub {
-  font-size: 16px;
+  font-size: 15.5px;
   color: var(--text-muted);
   max-width: 560px;
-  margin-bottom: 24px;
+  margin-bottom: 22px;
 }
 
 .hero-cta-row {
@@ -406,14 +433,14 @@ h1 {
 .mode-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 20px;
+  gap: 18px;
 }
 
 .mode-card {
   position: relative;
   overflow: hidden;
   text-align: left;
-  padding: 28px;
+  padding: 26px;
   border-radius: 24px;
   border: 1px solid var(--border-color);
   background: var(--bg-card);
@@ -469,7 +496,7 @@ h1 {
 
 .mode-card h2 {
   font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 800;
 }
 
@@ -479,7 +506,7 @@ h1 {
 }
 
 .mode-cta {
-  margin-top: 8px;
+  margin-top: 6px;
   font-weight: 700;
   font-size: 13.5px;
   color: var(--text-main);
@@ -508,9 +535,10 @@ h1 {
   font-weight: 700;
   font-size: 14px;
   border-radius: 999px;
-  padding: 12px 22px;
+  padding: 12px 20px;
   cursor: pointer;
   transition: transform 0.18s ease, box-shadow 0.22s ease, opacity 0.2s ease;
+  white-space: nowrap;
 }
 
 .glass-btn-3d {
@@ -564,7 +592,12 @@ h1 {
   transform: translateY(-1px);
 }
 
-.full-width { width: 100%; }
+.full-width {
+  width: 100%;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.3;
+}
 
 /* Forms & Controls */
 .step-card-header {
@@ -572,7 +605,12 @@ h1 {
   justify-content: space-between;
   align-items: flex-start;
   gap: 16px;
-  margin-bottom: 24px;
+  margin-bottom: 22px;
+}
+
+.step-card-header p {
+  font-size: 14px;
+  color: var(--text-muted);
 }
 
 .field-block { margin-bottom: 18px; }
@@ -597,13 +635,14 @@ h1 {
 .drop-zone {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 24px;
+  gap: 14px;
+  padding: 20px;
   border-radius: 18px;
   border: 1.5px dashed var(--border-strong);
   background: var(--bg-subtle);
   cursor: pointer;
   transition: all 0.2s ease;
+  word-break: break-word;
 }
 
 .drop-zone:hover,
@@ -612,18 +651,24 @@ h1 {
   background: rgba(139, 92, 246, 0.08);
 }
 
-.drop-icon { font-size: 28px; }
-.drop-copy strong { display: block; font-size: 15px; }
-.drop-copy span { font-size: 13px; color: var(--text-muted); }
+.drop-icon { font-size: 26px; flex-shrink: 0; }
+.drop-copy strong { display: block; font-size: 14.5px; line-height: 1.35; }
+.drop-copy span { font-size: 12.5px; color: var(--text-muted); display: block; margin-top: 2px; }
 
 .toggle-stack { display: flex; flex-direction: column; gap: 10px; }
 .toggle-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   font-size: 13.5px;
   color: var(--text-muted);
   cursor: pointer;
+  line-height: 1.4;
+}
+
+.toggle-row input {
+  margin-top: 3px;
+  flex-shrink: 0;
 }
 
 .studio-input,
@@ -985,6 +1030,7 @@ h1 {
   background: rgba(139, 92, 246, 0.16);
   color: var(--text-main);
   border: 1px solid rgba(139, 92, 246, 0.4);
+  white-space: normal;
 }
 
 .update-captions-btn:hover {
@@ -1073,6 +1119,7 @@ h1 {
   background: var(--accent-amber);
   box-shadow: 0 0 12px var(--accent-amber);
   animation: pulse 1.2s infinite ease-in-out;
+  flex-shrink: 0;
 }
 
 .pulse-dot.done {
@@ -1283,7 +1330,9 @@ h1 {
 
 .success-icon { font-size: 36px; margin-bottom: 8px; }
 
-/* Responsive */
+/* ==========================================================================
+   MOBILE & TABLET RESPONSIVE FIXES
+   ========================================================================== */
 @media (max-width: 860px) {
   .hero-bento,
   .mode-grid,
@@ -1297,5 +1346,75 @@ h1 {
   .next-step-banner {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar-inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 10px 14px;
+  }
+
+  .brand {
+    justify-content: flex-start;
+  }
+
+  .topbar-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .user-badge {
+    max-width: 150px;
+    font-size: 11px;
+    padding: 5px 10px;
+  }
+
+  .theme-btn {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+
+  .main-wrap {
+    padding: 18px 12px 60px;
+  }
+
+  .step-card {
+    padding: 20px 16px;
+    border-radius: 20px;
+  }
+
+  .step-card-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .step-card-header .ghost-btn {
+    align-self: flex-start;
+    padding: 8px 14px;
+    font-size: 12.5px;
+  }
+
+  .drop-zone {
+    padding: 16px 14px;
+    gap: 12px;
+  }
+
+  .hero-cta-row {
+    flex-direction: column;
+  }
+
+  .hero-cta-row .primary-btn,
+  .hero-cta-row .secondary-btn {
+    width: 100%;
+    text-align: center;
+  }
+
+  .pill-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
