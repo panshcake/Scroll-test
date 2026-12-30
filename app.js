@@ -2,8 +2,8 @@
   const THEME_KEY = 'scrolltest_theme_v5';
   const USER_AUTH_KEY = 'scrolltest_local_user_v1';
   const CREATOR_MEMORY_KEY = 'scrolltest_creator_learning_v1';
-  const FORMSPREE_URL = 'https://formspree.io/f/xgaywlyb';
-  const AI_SCANNER_WORKER_URL = 'https://scrolltest-scanner.mishransh300.workers.dev';
+  const FORMSPREE_URL = '[https://formspree.io/f/xgaywlyb](https://formspree.io/f/xgaywlyb)';
+  const AI_SCANNER_WORKER_URL = '[https://scrolltest-scanner.mishransh300.workers.dev](https://scrolltest-scanner.mishransh300.workers.dev)';
 
   const LOADING_JOKES_AND_FACTS = [
     'Why did the influencer bring a ladder to the shoot? To reach new heights in engagement.',
@@ -99,8 +99,6 @@
   const videoEl = $('previewVideo');
   const imageEl = $('previewImage');
   const deviceShell = $('deviceShell');
-  const analysisCanvas = $('analysisCanvas');
-  const ctx = analysisCanvas ? analysisCanvas.getContext('2d', { willReadFrequently: true }) : null;
 
   // Scroll Reveal Observer
   const revealObserver = new IntersectionObserver((entries) => {
@@ -530,6 +528,16 @@
   on('chooseTrialFlowBtn', 'click', triggerTrialFlow);
   on('heroTrialBtn', 'click', triggerTrialFlow);
 
+  on('topLoginBtn', 'click', () => {
+    const savedUser = getSavedUser();
+    if (state.sessionUnlocked) {
+      showView('viewStep1');
+      return;
+    }
+    state.pendingPostLoginStep = 'viewStep1';
+    openGateModal(savedUser ? `Welcome back, ${(savedUser.name || 'Creator').split(' ')[0]}` : 'Sign In to ScrollTest');
+  });
+
   function setRatio(ratio) {
     state.ratio = ratio;
     const spec = RATIO_SPECS[ratio] || RATIO_SPECS['9:16'];
@@ -902,6 +910,7 @@
     } catch (_) {}
     state.sessionUnlocked = true;
     if ($('userBadgeTag')) { $('userBadgeTag').textContent = `Hi, ${name.split(' ')[0]}`; $('userBadgeTag').hidden = false; }
+    if ($('topLoginBtn')) $('topLoginBtn').textContent = 'Open Studio →';
     showRegisterStep(3);
   });
 
@@ -916,6 +925,7 @@
     }
     state.sessionUnlocked = true;
     if ($('userBadgeTag')) { $('userBadgeTag').textContent = `Hi, ${(saved.name || 'Creator').split(' ')[0]}`; $('userBadgeTag').hidden = false; }
+    if ($('topLoginBtn')) $('topLoginBtn').textContent = 'Open Studio →';
     if (gateModal) gateModal.hidden = true;
     showView(state.pendingPostLoginStep || 'viewStep1');
   });
@@ -1126,5 +1136,21 @@
   try {
     const savedTheme = localStorage.getItem(THEME_KEY);
     if (savedTheme) setTheme(savedTheme);
+
+    // Always land on the Introduction page (viewPreStep) first
+    showView('viewPreStep');
+
+    // Keep the topbar ready for returning users without forcing re-registration
+    const savedUser = getSavedUser();
+    if (savedUser && savedUser.email) {
+      const firstName = (savedUser.name || 'Creator').split(' ')[0];
+      if ($('userBadgeTag')) {
+        $('userBadgeTag').textContent = `Hi, ${firstName}`;
+        $('userBadgeTag').hidden = false;
+      }
+      if ($('topLoginBtn')) {
+        $('topLoginBtn').textContent = 'Log In';
+      }
+    }
   } catch (_) {}
 })();
