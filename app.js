@@ -2,8 +2,8 @@
   const THEME_KEY = 'scrolltest_theme_v5';
   const USER_AUTH_KEY = 'scrolltest_local_user_v1';
   const CREATOR_MEMORY_KEY = 'scrolltest_creator_learning_v1';
-  const FORMSPREE_URL = '[https://formspree.io/f/xgaywlyb](https://formspree.io/f/xgaywlyb)';
-  const AI_SCANNER_WORKER_URL = '[https://scrolltest-scanner.mishransh300.workers.dev](https://scrolltest-scanner.mishransh300.workers.dev)';
+  const FORMSPREE_URL = 'https://formspree.io/f/xgaywlyb';
+  const AI_SCANNER_WORKER_URL = 'https://scrolltest-scanner.mishransh300.workers.dev';
 
   const LOADING_JOKES_AND_FACTS = [
     'Why did the influencer bring a ladder to the shoot? To reach new heights in engagement.',
