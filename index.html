@@ -9,6 +9,7 @@
   <meta name="author" content="Ansh Mishra" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://panshcake.github.io/Scroll-test/" />
+  <link rel="icon" type="image/png" href="logo.png" />
 
   <meta property="og:title" content="ScrollTest — AI Instagram Reels &amp; Trial Insights Analyzer" />
   <meta property="og:description" content="Pre-flight check your Instagram Reels with AI-adaptive scoring, safe-zone previews, Director's Snapshot, and Trial Reel retention diagnostics." />
@@ -84,7 +85,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261230c" />
+  <link rel="stylesheet" href="style.css?v=20261230d" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 </head>
 <body>
@@ -97,7 +98,7 @@
   <header class="topbar glass-panel">
     <div class="topbar-inner">
       <button type="button" class="brand" id="brandHomeBtn" aria-label="ScrollTest Home">
-        <span class="brand-badge">ST</span>
+        <img src="logo.png" alt="ScrollTest Logo" class="brand-badge brand-logo-img" />
         <span>
           <span class="brand-title">ScrollTest</span>
           <span class="brand-sub">AI Adaptive Retention Studio</span>
@@ -143,7 +144,7 @@
         </div>
         <div class="hero-visual-col">
           <div class="hero-img-frame glass-card">
-            <img src="hero-creator.png" alt="Creator filming vertical video with floating 9:16 safe-zone glass UI" class="hero-feature-img" />
+            <img src="hero-creator.png" alt="Creator filming vertical video with floating 9:16 safe-zone glass UI" class="hero-feature-img" onerror="this.onerror=null; this.src='logo.png'; this.classList.add('hero-logo-fallback');" />
           </div>
         </div>
       </div>
@@ -169,7 +170,7 @@
       </div>
 
       <div class="analytics-showcase glass-card scroll-reveal">
-        <img src="analytics-preview.png" alt="ScrollTest 3D retention analytics and hook meter preview" class="showcase-img" />
+        <img src="analytics-preview.png" alt="ScrollTest 3D retention analytics and hook meter preview" class="showcase-img" onerror="this.parentElement.style.display='none';" />
       </div>
 
       <!-- ONLY VISIBLE ON PAGE 1 (viewPreStep) -->
@@ -644,6 +645,6 @@
   <canvas id="pdfPage1Canvas" width="2480" height="3508" hidden></canvas>
   <canvas id="pdfPage2Canvas" width="2480" height="3508" hidden></canvas>
 
-  <script src="app.js?v=20261230c"></script>
+  <script src="app.js?v=20261230d"></script>
 </body>
 </html>
