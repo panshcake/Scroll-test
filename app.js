@@ -561,7 +561,7 @@
 
   async function extractStoryboardAndAudio(file) {
     const dur = Math.max(1, (videoEl && videoEl.duration) || 1);
-    const frameCount = Math.min(8, Math.max(5, Math.ceil(dur / 8)));
+    const frameCount = Math.min(16, Math.max(8, Math.ceil(dur / 4)));
     const framesBase64 = [];
 
     const offVid = document.createElement('video');
@@ -580,7 +580,7 @@
     const snapCanvas = document.createElement('canvas');
     const vw = offVid.videoWidth || 1080;
     const vh = offVid.videoHeight || 1920;
-    snapCanvas.width = 360;
+    snapCanvas.width = 480;
     snapCanvas.height = Math.max(64, Math.round(360 * (vh / Math.max(1, vw))));
     const sCtx = snapCanvas.getContext('2d');
 
