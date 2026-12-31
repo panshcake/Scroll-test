@@ -100,7 +100,7 @@
   const imageEl = $('previewImage');
   const deviceShell = $('deviceShell');
 
-  // TRUE ONE-TIME Scroll Reveal Observer (unobserves after first view)
+  // True one-time scroll reveal observer (unobserves after first view)
   const revealObserver = new IntersectionObserver((entries, obs) => {
     entries.forEach((entry) => {
       if (entry.isIntersecting) {
@@ -382,7 +382,6 @@
     }
   }
 
-  // Tone & Language Chips
   document.querySelectorAll('#toneChipsGroup .vibe-chip').forEach((chip) => {
     chip.addEventListener('click', () => {
       chip.classList.toggle('active');
@@ -510,7 +509,6 @@
     textEl.textContent = `Previous Trial Reel (${last.date} • ${last.format}): AI will compare your new video against this to check format changes & retention.`;
   }
 
-  // Entry Buttons
   const triggerMainFlow = () => {
     state.entryMode = 'main';
     if (state.sessionUnlocked) showView('viewStep1');
@@ -838,7 +836,6 @@
     renderTrialScreenshotsGrid();
   });
 
-  // Auth Gate
   const gateModal = $('gateModal'), loginView = $('loginView'), registerForm = $('registerForm');
 
   on('proceedFromStep1Btn', 'click', () => {
@@ -932,10 +929,393 @@
   });
 
   on('finishRegToPreviewBtn', 'click', () => {
+    if (gateModal) gateModal.hidden = true;
+    showView(state.pendingPostLoginStep || 'viewStep1');
+  });
+
+  function setOverlayMode(mode) {
+    state.overlayMode = mode;
+    if ($('overlaySafeBtn')) $('overlaySafeBtn').classList.toggle('active', mode === 'safe');
+    if ($('overlayGridBtn')) $('overlayGridBtn').classList.toggle('active', mode === 'grid');
+    if ($('overlayCleanBtn')) $('overlayCleanBtn').classList.toggle('active', mode === 'clean');
+    if ($('igUiLayer')) $('igUiLayer').style.opacity = mode === 'clean' ? '0' : '1';
+    if ($('gridCropGuide')) $('gridCropGuide').hidden = mode !== 'grid';
+  }
+
+  on('overlaySafeBtn', 'click', () => setOverlayMode('safe'));
+  on('overlayGridBtn', 'click', () => setOverlayMode('grid'));
+  on('overlayCleanBtn', 'click', () => setOverlayMode('clean'));
+
+  on('muteToggleBtn', 'click', () => {
+    state.muted = !state.muted;
+    if (videoEl) videoEl.muted = state.muted;
+    if ($('muteToggleBtn')) $('muteToggleBtn').textContent = state.muted ? 'Muted' : 'Sound On';
+    if ($('audioStateBadge')) $('audioStateBadge').textContent = state.muted ? 'MUTED' : 'SOUND ON';
+  });
+
+  on('loopSeamBtn', 'click', () => {
+    state.seamTesting = !state.seamTesting;
+    if (state.seamTesting && videoEl && videoEl.duration > 3) {
+      videoEl.currentTime = Math.max(0, videoEl.duration - 2);
+      videoEl.play().catch(() => {});
+    }
+  });
+
+  on('prevSlideBtn', 'click', () => showSlide(state.currentSlide - 1));
+  on('nextSlideBtn', 'click', () => showSlide(state.currentSlide + 1));
+  on('swipeTestBtn', 'click', () => { showSlide(0); setTimeout(() => showSlide(1), 1000); });
+
+  on('backToSetupBtn', 'click', () => showView('viewStep1'));
+  on('goToScoreBtn', 'click', () => showView('viewStep3'));
+  on('backToPreviewBtn', 'click', () => showView('viewStep2'));
+  on('startNewTestBtn', 'click', () => showView('viewStep1'));
+  on('goToStep4TrialBtn', 'click', () => showView('viewStep4'));
+  on('backFromTrialBtn', 'click', () => showView(state.entryMode === 'trial-direct' ? 'viewPreStep' : 'viewStep3'));
+
+  on('trialSkipInput', 'input', (e) => { const v = parseFloat(e.target.value); state.trialSkipRate = isNaN(v) ? null : v; });
+  on('trialWatchSecInput', 'input', (e) => { const v = parseFloat(e.target.value); state.trialWatchSec = isNaN(v) ? null : v; });
+
+  function computeAdaptiveWeightedScore(scoresByCategory, activeRules, fallbackScore) {
+    const weights = [];
+    if (scoresByCategory && typeof scoresByCategory === 'object') {
+      if (typeof scoresByCategory.hook === 'number') weights.push({ val: scoresByCategory.hook, w: 30 });
+      if (typeof scoresByCategory.safeZones === 'number') weights.push({ val: scoresByCategory.safeZones, w: 25 });
+      if (activeRules.checkAudio && typeof scoresByCategory.audio === 'number') weights.push({ val: scoresByCategory.audio, w: 20 });
+      if (activeRules.checkPacing && typeof scoresByCategory.pacing === 'number') weights.push({ val: scoresByCategory.pacing, w: 15 });
+      if (activeRules.requireLoop && typeof scoresByCategory.loop === 'number') weights.push({ val: scoresByCategory.loop, w: 10 });
+      if (activeRules.check9x16 && typeof scoresByCategory.framing9x16 === 'number') weights.push({ val: scoresByCategory.framing9x16, w: 10 });
+    }
+    if (!weights.length) return fallbackScore;
+    const totalW = weights.reduce((a, i) => a + i.w, 0);
+    return Math.round(weights.reduce((a, i) => a + i.val * i.w, 0) / Math.max(1, totalW));
+  }
+
+  function buildDetailedAudit() {
+    const activeRules = getActiveRules();
+    const ai = state.aiAudit;
+    const skippedRules = [];
+    const creativeNotes = Array.isArray(ai?.creativeNotes) ? ai.creativeNotes.slice() : [];
+    if (!activeRules.check9x16) skippedRules.push(`9:16 Framing (${state.ratio} intentional)`);
+    if (!activeRules.requireLoop) skippedRules.push('Loop Seam (not required)');
+    if (!activeRules.checkAudio) skippedRules.push('Audio Track (carousel/silent)');
+
+    let score = computeAdaptiveWeightedScore(ai?.scoresByCategory, activeRules, ai?.overallScore ?? 82);
+    if (!state.cleanExport) score -= 15;
+    score = Math.max(0, Math.min(100, score));
+
+    return {
+      score,
+      skippedRules,
+      creativeNotes,
+      editorNotes: Array.isArray(ai?.editorBrief) && ai.editorBrief.length ? ai.editorBrief : ['Keep subtitles above bottom 28% UI safe zone.']
+    };
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function pickReportTheme(formatPreset, formatLabel) {
+    const map = {
+      letterbox_cinema: { accent: '#f59e0b', accent2: '#ea580c', glow: 'rgba(245,158,11,0.22)', tag: 'CINEMA / RECAP EDITION' },
+      comedy_skit:      { accent: '#fb7185', accent2: '#f43f5e', glow: 'rgba(251,113,133,0.22)', tag: 'COMEDY & PACING EDITION' },
+      tutorial_howto:   { accent: '#34d399', accent2: '#059669', glow: 'rgba(52,211,153,0.20)', tag: 'TUTORIAL / VALUE EDITION' },
+      product_ugc:      { accent: '#38bdf8', accent2: '#0284c7', glow: 'rgba(56,189,248,0.20)', tag: 'UGC / CONVERSION EDITION' },
+      visual_loop:      { accent: '#22d3ee', accent2: '#6366f1', glow: 'rgba(34,211,238,0.20)', tag: 'LOOP & AESTHETIC EDITION' },
+      photo_dump:       { accent: '#e879f9', accent2: '#9333ea', glow: 'rgba(232,121,249,0.20)', tag: 'PHOTO DUMP / RECAP EDITION' },
+      talking_head:     { accent: '#a78bfa', accent2: '#7c3aed', glow: 'rgba(167,139,250,0.22)', tag: 'HOOK & RETENTION EDITION' },
+      mini_vlog:        { accent: '#818cf8', accent2: '#c084fc', glow: 'rgba(129,140,248,0.22)', tag: 'STORY & VLOG EDITION' },
+      before_after:     { accent: '#fbbf24', accent2: '#10b981', glow: 'rgba(251,191,36,0.20)', tag: 'TRANSFORMATION EDITION' },
+      carousel_deck:    { accent: '#f472b6', accent2: '#8b5cf6', glow: 'rgba(244,114,182,0.20)', tag: 'CAROUSEL DECK EDITION' },
+      trial_insights:   { accent: '#34d399', accent2: '#0ea5e9', glow: 'rgba(52,211,153,0.22)', tag: 'TRIAL REEL INSIGHTS' }
+    };
+    const key = String(formatPreset || '').toLowerCase();
+    if (map[key]) return map[key];
+    if (/recap|year|montage|cinema|letterbox/i.test(formatLabel || '')) return map.letterbox_cinema;
+    return map.mini_vlog;
+  }
+
+  function downloadTailoredHtmlReport(reportData = {}) {
+    const {
+      fileName = 'ScrollTest-Video',
+      ratio = '9:16',
+      resolution = '',
+      duration = 0,
+      overallScore = 0,
+      detectedFormat = 'Instagram Reel',
+      formatPreset = 'mini_vlog',
+      detectedStory = '',
+      directorSnapshot = {},
+      scoresByCategory = {},
+      skippedRules = [],
+      suggestedCaptions = [],
+      captionStylesUsed = [],
+      finalCaption = '',
+      creativeNotes = [],
+      editorBrief = [],
+      frames = [],
+      isTrial = false,
+      trialDiagnosis = null,
+      trialSkipRate = null,
+      trialWatchSec = null
+    } = reportData;
+
+    const theme = pickReportTheme(isTrial ? 'trial_insights' : formatPreset, detectedFormat);
+    const safeScore = Math.max(0, Math.min(100, Number(overallScore) || 0));
+    const ringRadius = 68;
+    const ringCircumference = 2 * Math.PI * ringRadius;
+    const ringOffset = ringCircumference * (1 - safeScore / 100);
+
+    const categoryLabels = {
+      hook: '3s Muted Hook',
+      safeZones: 'UI Safe Zones',
+      audio: 'Audio & Vibe',
+      pacing: 'Pacing & Cuts',
+      loop: 'Seamless Loop',
+      framing9x16: '9:16 Fit'
+    };
+
+    const categoryRowsHtml = Object.entries(scoresByCategory || {})
+      .filter(([, val]) => typeof val === 'number' && !Number.isNaN(val))
+      .map(([key, val]) => {
+        const pct = Math.max(0, Math.min(100, Number(val)));
+        const label = categoryLabels[key] || key;
+        const barColor = pct >= 85 ? '#34d399' : pct >= 70 ? theme.accent : '#fb7185';
+        return '<div class="metric-row"><div class="metric-meta"><span>' + escapeHtml(label) + '</span><strong>' + pct + '/100</strong></div><div class="bar-track"><div class="bar-fill" data-target="' + pct + '%" style="width:0%;background:' + barColor + ';"></div></div></div>';
+      }).join('');
+
+    const storyboardHtml = (frames || [])
+      .filter((f) => f && f.data)
+      .slice(0, 12)
+      .map((f, idx) => '<figure class="frame-card reveal" style="--delay:' + Math.min(idx * 45, 360) + 'ms"><img src="data:image/jpeg;base64,' + f.data + '" alt="Frame at ' + escapeHtml(f.timestamp) + '" loading="lazy" /><figcaption>' + escapeHtml(f.timestamp || '#' + (idx + 1)) + '</figcaption></figure>')
+      .join('');
+
+    const captionsToShow = suggestedCaptions.length ? suggestedCaptions : (finalCaption ? [finalCaption] : []);
+    const captionsHtml = captionsToShow.map((cap, idx) => {
+      const styleLabel = captionStylesUsed[idx] || (finalCaption && cap === finalCaption ? 'Finalized Caption' : 'Draft ' + (idx + 1));
+      return '<div class="caption-card reveal" style="--delay:' + (idx * 90) + 'ms"><div class="caption-head"><span class="pill">' + escapeHtml(styleLabel) + '</span><button class="copy-btn" type="button" onclick="copyCaption(this)">Copy</button></div><p class="caption-text">' + escapeHtml(cap).replace(/\n/g, '<br>') + '</p></div>';
+    }).join('');
+
+    const notesHtml = (creativeNotes || []).map((n) => '<li>' + escapeHtml(n) + '</li>').join('');
+    const skippedHtml = (skippedRules || []).length
+      ? '<p class="skipped-note"><strong>Skipped (N/A — 0 Penalty):</strong> ' + escapeHtml(skippedRules.join(' • ')) + '</p>'
+      : '';
+    const briefHtml = (editorBrief || []).map((b, i) => '<li><span class="step-num">' + String(i + 1).padStart(2, '0') + '</span><span>' + escapeHtml(b) + '</span></li>').join('');
+
+    const trialSectionHtml = isTrial && trialDiagnosis
+      ? '<section class="section reveal"><h2 class="section-title">Trial Reel Diagnosis</h2><div class="snap-grid">' +
+        '<div class="snap-card"><div class="snap-k">Verdict</div><div class="snap-v">' + escapeHtml(trialDiagnosis.headlineVerdict || 'Cold-Audience Evaluation') + '</div></div>' +
+        '<div class="snap-card"><div class="snap-k">Metrics Logged</div><div class="snap-v">Skip Rate: ' + (trialSkipRate ?? 'N/A') + '% • Avg Watch: ' + (trialWatchSec ?? 'N/A') + 's</div></div>' +
+        '<div class="snap-card"><div class="snap-k">Summary</div><div class="snap-v">' + escapeHtml(trialDiagnosis.formatComparisonSummary || '') + '</div></div>' +
+        '<div class="snap-card"><div class="snap-k">Next Experiment</div><div class="snap-v">' + escapeHtml(trialDiagnosis.nextExperimentForCreator || '') + '</div></div>' +
+        '</div></section>'
+      : '';
+
+    const createdDate = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    const cleanFileName = String(fileName || 'ScrollTest-Report').replace(/\.[^/.]+$/, '');
+    const openScript = '<scr' + 'ipt>';
+    const closeScript = '</scr' + 'ipt>';
+
+    const htmlDoc =
+      '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />' +
+      '<title>ScrollTest Report — ' + escapeHtml(cleanFileName) + '</title>' +
+      '<style>' +
+      ':root{--bg:#09090f;--surface:#12121d;--surface-2:#181827;--border:rgba(255,255,255,0.09);--text:#f5f5fa;--muted:#9ca3b8;--accent:' + theme.accent + ';--accent-2:' + theme.accent2 + ';--glow:' + theme.glow + ';}' +
+      '*{box-sizing:border-box;margin:0;padding:0;}html{scroll-behavior:smooth;}' +
+      'body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(circle at 12% 8%,var(--glow),transparent 40%),radial-gradient(circle at 88% 35%,rgba(99,102,241,0.14),transparent 36%),var(--bg);color:var(--text);line-height:1.55;padding-bottom:80px;}' +
+      '.wrap{max-width:980px;margin:0 auto;padding:28px 20px;}' +
+      '.reveal{opacity:0;transform:translateY(28px) scale(0.985);transition:opacity 0.65s cubic-bezier(.22,1,.36,1),transform 0.65s cubic-bezier(.22,1,.36,1);transition-delay:var(--delay,0ms);will-change:opacity,transform;}' +
+      '.reveal.is-revealed{opacity:1;transform:translateY(0) scale(1);}' +
+      '.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border:1px solid var(--border);border-radius:999px;background:rgba(18,18,29,0.78);backdrop-filter:blur(12px);position:sticky;top:14px;z-index:20;margin-bottom:30px;}' +
+      '.brand{font-weight:800;display:flex;align-items:center;gap:8px;}' +
+      '.brand-dot{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 0 12px var(--accent);}' +
+      '.print-btn{border:1px solid var(--border);background:var(--surface-2);color:var(--text);padding:7px 14px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;}' +
+      '.hero{display:grid;grid-template-columns:1.35fr 0.65fr;gap:28px;align-items:center;padding:36px;border-radius:26px;background:linear-gradient(145deg,rgba(255,255,255,0.045),rgba(255,255,255,0.015));border:1px solid var(--border);box-shadow:0 24px 60px rgba(0,0,0,0.45);margin-bottom:28px;}' +
+      '.eyebrow{display:inline-block;font-size:11px;font-weight:700;letter-spacing:0.14em;color:var(--accent);text-transform:uppercase;margin-bottom:12px;}' +
+      'h1{font-size:clamp(26px,4vw,38px);line-height:1.12;letter-spacing:-0.03em;margin-bottom:12px;}' +
+      '.hero-story{color:var(--muted);font-size:15px;margin-bottom:18px;}' +
+      '.meta-strip{display:flex;flex-wrap:wrap;gap:8px;}' +
+      '.pill{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:5px 11px;border-radius:999px;border:1px solid var(--border);background:rgba(255,255,255,0.04);color:var(--text);}' +
+      '.ring-box{display:grid;place-items:center;position:relative;}' +
+      '.ring-svg{width:176px;height:176px;transform:rotate(-90deg);}' +
+      '.ring-bg{fill:none;stroke:rgba(255,255,255,0.08);stroke-width:12;}' +
+      '.ring-fg{fill:none;stroke:url(#scoreGrad);stroke-width:12;stroke-linecap:round;stroke-dasharray:' + ringCircumference + ';stroke-dashoffset:' + ringCircumference + ';transition:stroke-dashoffset 1.2s cubic-bezier(.22,1,.36,1);}' +
+      '.ring-label{position:absolute;text-align:center;}' +
+      '.ring-num{font-size:42px;font-weight:800;line-height:1;letter-spacing:-0.04em;}' +
+      '.ring-sub{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-top:4px;}' +
+      '.section{margin-bottom:26px;padding:26px;border-radius:22px;background:var(--surface);border:1px solid var(--border);}' +
+      '.section-title{font-size:18px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:10px;}' +
+      '.section-title::before{content:"";width:4px;height:18px;border-radius:4px;background:linear-gradient(180deg,var(--accent),var(--accent-2));}' +
+      '.snap-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}' +
+      '.snap-card{padding:16px;border-radius:16px;background:var(--surface-2);border:1px solid var(--border);}' +
+      '.snap-k{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--accent);margin-bottom:6px;}' +
+      '.snap-v{font-size:14px;color:var(--text);}' +
+      '.metric-row{margin-bottom:14px;}.metric-row:last-child{margin-bottom:0;}' +
+      '.metric-meta{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;}' +
+      '.bar-track{height:10px;border-radius:999px;background:rgba(255,255,255,0.07);overflow:hidden;}' +
+      '.bar-fill{height:100%;border-radius:999px;transition:width 1s cubic-bezier(.22,1,.36,1);}' +
+      '.skipped-note{margin-top:14px;font-size:13px;color:var(--muted);}' +
+      '.filmstrip{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;}' +
+      '.frame-card{border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#000;}' +
+      '.frame-card img{width:100%;height:120px;object-fit:cover;display:block;}' +
+      '.frame-card figcaption{font-size:11px;color:var(--muted);text-align:center;padding:5px;background:rgba(18,18,29,0.95);}' +
+      '.captions-grid{display:grid;grid-template-columns:1fr;gap:12px;}' +
+      '.caption-card{padding:16px;border-radius:16px;background:var(--surface-2);border:1px solid var(--border);}' +
+      '.caption-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}' +
+      '.copy-btn{font-size:11px;font-weight:600;color:var(--text);background:transparent;border:1px solid var(--border);padding:4px 10px;border-radius:999px;cursor:pointer;}' +
+      '.caption-text{font-size:14px;color:var(--text);}' +
+      '.notes-list{padding-left:18px;color:var(--muted);font-size:14px;}.notes-list li{margin-bottom:8px;}' +
+      '.brief-list{list-style:none;display:grid;gap:10px;}' +
+      '.brief-list li{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);font-size:14px;}' +
+      '.step-num{font-size:12px;font-weight:800;color:var(--accent);}' +
+      'footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px;}' +
+      '@media(max-width:720px){.hero{grid-template-columns:1fr;text-align:center;padding:26px 20px;}.meta-strip{justify-content:center;}.snap-grid{grid-template-columns:1fr;}}' +
+      '@media print{body{background:#fff!important;color:#111!important;padding:0;}.topbar,.copy-btn{display:none!important;}.reveal{opacity:1!important;transform:none!important;}.section,.hero,.snap-card,.caption-card,.brief-list li{background:#fff!important;color:#111!important;border-color:#ddd!important;box-shadow:none!important;}}' +
+      '</style></head><body><div class="wrap">' +
+      '<header class="topbar"><div class="brand"><span class="brand-dot"></span>ScrollTest Studio Report</div><button class="print-btn" type="button" onclick="window.print()">Save as PDF / Print</button></header>' +
+      '<section class="hero reveal is-revealed"><div><span class="eyebrow">' + escapeHtml(theme.tag) + '</span><h1>' + escapeHtml(detectedFormat) + '</h1><p class="hero-story">' + escapeHtml(detectedStory || 'Tailored pre-flight retention & creative audit generated from your uploaded video frames and audio track.') + '</p><div class="meta-strip"><span class="pill">' + escapeHtml(ratio) + '</span>' + (resolution ? '<span class="pill">' + escapeHtml(resolution) + '</span>' : '') + '<span class="pill">' + Number(duration || 0).toFixed(1) + 's</span><span class="pill">' + escapeHtml(createdDate) + '</span></div></div>' +
+      (!isTrial ? '<div class="ring-box"><svg class="ring-svg" viewBox="0 0 160 160"><defs><linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="' + theme.accent + '"/><stop offset="100%" stop-color="' + theme.accent2 + '"/></linearGradient></defs><circle class="ring-bg" cx="80" cy="80" r="' + ringRadius + '"/><circle class="ring-fg" id="scoreRing" cx="80" cy="80" r="' + ringRadius + '" data-offset="' + ringOffset + '"/></svg><div class="ring-label"><div class="ring-num">' + safeScore + '</div><div class="ring-sub">Overall Score</div></div></div>' : '') +
+      '</section>' +
+      trialSectionHtml +
+      '<section class="section reveal"><h2 class="section-title">Director\'s Snapshot</h2><div class="snap-grid">' +
+      '<div class="snap-card"><div class="snap-k">Setting &amp; Visuals</div><div class="snap-v">' + escapeHtml(directorSnapshot.setting || 'Not detected') + '</div></div>' +
+      '<div class="snap-card"><div class="snap-k">Opening Hook Line</div><div class="snap-v">' + escapeHtml(directorSnapshot.verbatimHook || 'Not detected') + '</div></div>' +
+      '<div class="snap-card"><div class="snap-k">Audio Vibe &amp; Song</div><div class="snap-v">' + escapeHtml(directorSnapshot.audioVibe || 'Not detected') + '</div></div>' +
+      '<div class="snap-card"><div class="snap-k">Tone &amp; Ending Beat</div><div class="snap-v">' + escapeHtml([directorSnapshot.toneEnergy, directorSnapshot.endingBeat].filter(Boolean).join(' • ') || 'Not detected') + '</div></div>' +
+      '</div></section>' +
+      (categoryRowsHtml ? '<section class="section reveal"><h2 class="section-title">Score Breakdown</h2>' + categoryRowsHtml + skippedHtml + '</section>' : (skippedHtml ? '<section class="section reveal"><h2 class="section-title">Rules Applied</h2>' + skippedHtml + '</section>' : '')) +
+      (storyboardHtml ? '<section class="section reveal"><h2 class="section-title">Sampled Storyboard Strip</h2><div class="filmstrip">' + storyboardHtml + '</div></section>' : '') +
+      (captionsHtml ? '<section class="section reveal"><h2 class="section-title">Tailored Caption Drafts</h2><div class="captions-grid">' + captionsHtml + '</div></section>' : '') +
+      (notesHtml ? '<section class="section reveal"><h2 class="section-title">Creative Notes</h2><ul class="notes-list">' + notesHtml + '</ul></section>' : '') +
+      (briefHtml ? '<section class="section reveal"><h2 class="section-title">Editor Action Brief</h2><ul class="brief-list">' + briefHtml + '</ul></section>' : '') +
+      '<footer>Generated by ScrollTest • Tailored to ' + escapeHtml(cleanFileName) + '</footer></div>' +
+      openScript +
+      'function copyCaption(btn){var t=btn.closest(".caption-card").querySelector(".caption-text").innerText;navigator.clipboard.writeText(t).then(function(){btn.textContent="Copied ✓";setTimeout(function(){btn.textContent="Copy";},1500);});}' +
+      'requestAnimationFrame(function(){var r=document.getElementById("scoreRing");if(r)r.style.strokeDashoffset=r.dataset.offset;});' +
+      'var obs=new IntersectionObserver(function(entries,o){entries.forEach(function(e){if(!e.isIntersecting)return;var el=e.target;el.classList.add("is-revealed");el.querySelectorAll(".bar-fill").forEach(function(b){b.style.width=b.dataset.target;});o.unobserve(el);});},{threshold:0.14});' +
+      'document.querySelectorAll(".reveal:not(.is-revealed)").forEach(function(el){obs.observe(el);});' +
+      closeScript + '</body></html>';
+
+    const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = cleanFileName + '-' + (isTrial ? 'Trial-Insights' : 'ScrollTest-Report') + '.html';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  on('downloadDetailedPdfBtn', 'click', () => {
+    const report = buildDetailedAudit();
+    downloadTailoredHtmlReport({
+      fileName: state.fileName || 'ScrollTest-Reel',
+      ratio: state.ratio,
+      resolution: state.resolution,
+      duration: state.duration,
+      overallScore: report.score,
+      detectedFormat: getActiveRules().label,
+      formatPreset: state.formatOverride !== 'auto' ? state.formatOverride : (state.aiAudit?.formatPreset || 'mini_vlog'),
+      detectedStory: state.videoStory || state.aiAudit?.detectedStory || '',
+      directorSnapshot: state.aiAudit?.directorSnapshot || {},
+      scoresByCategory: state.aiAudit?.scoresByCategory || {},
+      skippedRules: report.skippedRules,
+      suggestedCaptions: state.captionDrafts,
+      captionStylesUsed: state.captionStyles,
+      finalCaption: state.finalCaption,
+      creativeNotes: report.creativeNotes,
+      editorBrief: report.editorNotes,
+      frames: state.extractedFrames,
+      isTrial: false
+    });
+  });
+
+  on('downloadTrialDiagnosisPdfBtn', 'click', async () => {
+    if (!state.hasUploadedFile) { if ($('trialStepError')) { $('trialStepError').textContent = 'Attach your Trial Reel video first.'; $('trialStepError').hidden = false; } return; }
+    if ($('trialStepError')) $('trialStepError').hidden = true;
+    const btn = $('downloadTrialDiagnosisPdfBtn'), load = $('trialAnalyzeLoadingCard');
+    if (btn) btn.disabled = true;
+    if (load) { load.hidden = false; startLoadingFunFacts('trialAnalyzeFunFact'); }
+
+    const pastHistory = getCreatorLearningHistory();
+    let diagnosis = {
+      formatComparisonTag: pastHistory.length ? 'TRIAL COMPARISON' : 'FIRST TRIAL BASELINE',
+      headlineVerdict: state.trialSkipRate !== null && state.trialSkipRate > 60 ? 'High 3s Hook Drop-Off' : 'Strong Cold-Audience Hold',
+      formatComparisonSummary: 'Evaluated on cold-audience retention metrics.',
+      nextExperimentForCreator: 'Test a tighter opening cut on your next Trial Reel.'
+    };
+
+    try {
+      const response = await fetch(AI_SCANNER_WORKER_URL, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'trial_insights',
+          screenshots: [],
+          videoFrames: state.extractedFrames.slice(0, 6),
+          audioBase64: state.extractedAudioBase64,
+          skipRate: state.trialSkipRate,
+          watchSec: state.trialWatchSec,
+          duration: state.duration,
+          ratio: state.ratio,
+          detectedFormat: state.detectedFormatLabel,
+          videoContext: ($('trialStoryInput')?.value || state.videoStory || '').trim(),
+          pastLearnings: pastHistory.slice(0, 3)
+        })
+      });
+      if (response.ok) {
+        const data = await response.json();
+        if (data?.diagnosis) diagnosis = data.diagnosis;
+      }
+    } catch (_) {}
+
+    saveCreatorLearningEntry({
+      fileName: state.fileName,
+      format: diagnosis.detectedNewFormat || state.detectedFormatLabel,
+      storySummary: diagnosis.detectedNewStory || state.videoStory,
+      skipRate: state.trialSkipRate,
+      watchSec: state.trialWatchSec
+    });
+
+    downloadTailoredHtmlReport({
+      fileName: state.fileName || 'ScrollTest-Trial-Reel',
+      ratio: state.ratio,
+      resolution: state.resolution,
+      duration: state.duration,
+      overallScore: 0,
+      detectedFormat: diagnosis.detectedNewFormat || state.detectedFormatLabel,
+      formatPreset: 'trial_insights',
+      detectedStory: diagnosis.detectedNewStory || state.videoStory || '',
+      directorSnapshot: state.aiAudit?.directorSnapshot || {},
+      suggestedCaptions: state.captionDrafts,
+      captionStylesUsed: state.captionStyles,
+      finalCaption: state.finalCaption,
+      frames: state.extractedFrames,
+      isTrial: true,
+      trialDiagnosis: diagnosis,
+      trialSkipRate: state.trialSkipRate,
+      trialWatchSec: state.trialWatchSec
+    });
+
+    stopLoadingFunFacts('', 'trialAnalyzeFunFact');
+    if (load) load.hidden = true;
+    if (btn) btn.disabled = false;
+  });
+
+  try {
+    const savedTheme = localStorage.getItem(THEME_KEY);
+    if (savedTheme) setTheme(savedTheme);
+
+    showView('viewPreStep');
+
     const savedUser = getSavedUser();
     if (savedUser && savedUser.email) {
-    const firstName = (savedUser.name || 'Creator').split(' ')[0];
-    if ($('userBadgeTag')) {
+      const firstName = (savedUser.name || 'Creator').split(' ')[0];
+      if ($('userBadgeTag')) {
         $('userBadgeTag').textContent = `Hi, ${firstName}`;
         $('userBadgeTag').hidden = false;
       }
