@@ -100,11 +100,12 @@
   const imageEl = $('previewImage');
   const deviceShell = $('deviceShell');
 
-  // Scroll Reveal Observer
-  const revealObserver = new IntersectionObserver((entries) => {
+  // TRUE ONE-TIME Scroll Reveal Observer (unobserves after first view)
+  const revealObserver = new IntersectionObserver((entries, obs) => {
     entries.forEach((entry) => {
       if (entry.isIntersecting) {
         entry.target.classList.add('is-visible');
+        obs.unobserve(entry.target);
       }
     });
   }, { threshold: 0.12 });
@@ -581,7 +582,7 @@
     const vw = offVid.videoWidth || 1080;
     const vh = offVid.videoHeight || 1920;
     snapCanvas.width = 480;
-    snapCanvas.height = Math.max(64, Math.round(360 * (vh / Math.max(1, vw))));
+    snapCanvas.height = Math.max(64, Math.round(480 * (vh / Math.max(1, vw))));
     const sCtx = snapCanvas.getContext('2d');
 
     for (let i = 0; i < frameCount; i++) {
@@ -592,7 +593,7 @@
           clearTimeout(to);
           try {
             sCtx.drawImage(offVid, 0, 0, snapCanvas.width, snapCanvas.height);
-            resolve((snapCanvas.toDataURL('image/jpeg', 0.7).split(',')[1] || '').trim());
+            resolve((snapCanvas.toDataURL('image/jpeg', 0.72).split(',')[1] || '').trim());
           } catch (_) { resolve(''); }
         };
         try { offVid.currentTime = Math.max(0.05, t); } catch (_) { clearTimeout(to); resolve(''); }
@@ -931,226 +932,3 @@
   });
 
   on('finishRegToPreviewBtn', 'click', () => {
-    if (gateModal) gateModal.hidden = true;
-    showView(state.pendingPostLoginStep || 'viewStep1');
-  });
-
-  // Preview Controls
-  function setOverlayMode(mode) {
-    state.overlayMode = mode;
-    if ($('overlaySafeBtn')) $('overlaySafeBtn').classList.toggle('active', mode === 'safe');
-    if ($('overlayGridBtn')) $('overlayGridBtn').classList.toggle('active', mode === 'grid');
-    if ($('overlayCleanBtn')) $('overlayCleanBtn').classList.toggle('active', mode === 'clean');
-    if ($('igUiLayer')) $('igUiLayer').style.opacity = mode === 'clean' ? '0' : '1';
-    if ($('gridCropGuide')) $('gridCropGuide').hidden = mode !== 'grid';
-  }
-
-  on('overlaySafeBtn', 'click', () => setOverlayMode('safe'));
-  on('overlayGridBtn', 'click', () => setOverlayMode('grid'));
-  on('overlayCleanBtn', 'click', () => setOverlayMode('clean'));
-
-  on('muteToggleBtn', 'click', () => {
-    state.muted = !state.muted;
-    if (videoEl) videoEl.muted = state.muted;
-    if ($('muteToggleBtn')) $('muteToggleBtn').textContent = state.muted ? 'Muted' : 'Sound On';
-    if ($('audioStateBadge')) $('audioStateBadge').textContent = state.muted ? 'MUTED' : 'SOUND ON';
-  });
-
-  on('loopSeamBtn', 'click', () => {
-    state.seamTesting = !state.seamTesting;
-    if (state.seamTesting && videoEl && videoEl.duration > 3) {
-      videoEl.currentTime = Math.max(0, videoEl.duration - 2);
-      videoEl.play().catch(() => {});
-    }
-  });
-
-  on('prevSlideBtn', 'click', () => showSlide(state.currentSlide - 1));
-  on('nextSlideBtn', 'click', () => showSlide(state.currentSlide + 1));
-  on('swipeTestBtn', 'click', () => { showSlide(0); setTimeout(() => showSlide(1), 1000); });
-
-  on('backToSetupBtn', 'click', () => showView('viewStep1'));
-  on('goToScoreBtn', 'click', () => showView('viewStep3'));
-  on('backToPreviewBtn', 'click', () => showView('viewStep2'));
-  on('startNewTestBtn', 'click', () => showView('viewStep1'));
-  on('goToStep4TrialBtn', 'click', () => showView('viewStep4'));
-  on('backFromTrialBtn', 'click', () => showView(state.entryMode === 'trial-direct' ? 'viewPreStep' : 'viewStep3'));
-
-  on('trialSkipInput', 'input', (e) => { const v = parseFloat(e.target.value); state.trialSkipRate = isNaN(v) ? null : v; });
-  on('trialWatchSecInput', 'input', (e) => { const v = parseFloat(e.target.value); state.trialWatchSec = isNaN(v) ? null : v; });
-
-  function computeAdaptiveWeightedScore(scoresByCategory, activeRules, fallbackScore) {
-    const weights = [];
-    if (scoresByCategory && typeof scoresByCategory === 'object') {
-      if (typeof scoresByCategory.hook === 'number') weights.push({ val: scoresByCategory.hook, w: 30 });
-      if (typeof scoresByCategory.safeZones === 'number') weights.push({ val: scoresByCategory.safeZones, w: 25 });
-      if (activeRules.checkAudio && typeof scoresByCategory.audio === 'number') weights.push({ val: scoresByCategory.audio, w: 20 });
-      if (activeRules.checkPacing && typeof scoresByCategory.pacing === 'number') weights.push({ val: scoresByCategory.pacing, w: 15 });
-      if (activeRules.requireLoop && typeof scoresByCategory.loop === 'number') weights.push({ val: scoresByCategory.loop, w: 10 });
-      if (activeRules.check9x16 && typeof scoresByCategory.framing9x16 === 'number') weights.push({ val: scoresByCategory.framing9x16, w: 10 });
-    }
-    if (!weights.length) return fallbackScore;
-    const totalW = weights.reduce((a, i) => a + i.w, 0);
-    return Math.round(weights.reduce((a, i) => a + i.val * i.w, 0) / Math.max(1, totalW));
-  }
-
-  function buildDetailedAudit() {
-    const activeRules = getActiveRules();
-    const ai = state.aiAudit;
-    const skippedRules = [];
-    const creativeNotes = Array.isArray(ai?.creativeNotes) ? ai.creativeNotes.slice() : [];
-    if (!activeRules.check9x16) skippedRules.push(`9:16 Framing (${state.ratio} intentional)`);
-    if (!activeRules.requireLoop) skippedRules.push('Loop Seam (not required)');
-    if (!activeRules.checkAudio) skippedRules.push('Audio Track (carousel/silent)');
-
-    let score = computeAdaptiveWeightedScore(ai?.scoresByCategory, activeRules, ai?.overallScore ?? 82);
-    if (!state.cleanExport) score -= 15;
-    score = Math.max(0, Math.min(100, score));
-
-    return {
-      score,
-      skippedRules,
-      creativeNotes,
-      editorNotes: Array.isArray(ai?.editorBrief) && ai.editorBrief.length ? ai.editorBrief : ['Keep subtitles above bottom 28% UI safe zone.']
-    };
-  }
-
-  function wrapLines(c, text, maxW) {
-    const out = [];
-    String(text || '').split(/\n+/).forEach((p) => {
-      let cur = '';
-      p.trim().split(/\s+/).filter(Boolean).forEach((w) => {
-        const t = cur ? `${cur} ${w}` : w;
-        if (c.measureText(t).width > maxW && cur) { out.push(cur); cur = w; }
-        else cur = t;
-      });
-      if (cur) out.push(cur);
-    });
-    return out;
-  }
-
-  function drawLines(c, lines, x, y, lh) {
-    lines.forEach((l) => { c.fillText(l, x, y); y += lh; });
-    return y;
-  }
-
-  on('downloadDetailedPdfBtn', 'click', () => {
-    if (!window.jspdf?.jsPDF) { alert('PDF library loading—please try again.'); return; }
-    const report = buildDetailedAudit();
-    const p1 = $('pdfPage1Canvas'), c1 = p1.getContext('2d');
-    const W = p1.width, H = p1.height, M = 128, CW = W - M * 2;
-    c1.fillStyle = '#0f1117'; c1.fillRect(0, 0, W, H);
-    c1.fillStyle = '#a78bfa'; c1.font = '700 26px "JetBrains Mono", monospace';
-    c1.fillText('SCROLLTEST • AI ADAPTIVE PRE-FLIGHT AUDIT', M, 100);
-    c1.fillStyle = '#ffffff'; c1.font = '800 120px "Plus Jakarta Sans", sans-serif';
-    c1.fillText(`${report.score} / 100`, M, 260);
-    c1.fillStyle = '#cbd5e1'; c1.font = '500 30px Inter, sans-serif';
-    let y = 340;
-    y = drawLines(c1, wrapLines(c1, `Format: ${getActiveRules().label} (${state.ratio}) • Goal: ${state.contentGoal}`, CW), M, y, 44) + 30;
-    if (report.skippedRules.length) {
-      y = drawLines(c1, wrapLines(c1, `Skipped (0 penalty): ${report.skippedRules.join(', ')}`, CW), M, y, 42) + 30;
-    }
-    c1.fillStyle = '#fbbf24'; c1.font = '800 36px Inter, sans-serif';
-    c1.fillText('Editor Action Brief', M, y); y += 52;
-    c1.fillStyle = '#e2e8f0'; c1.font = '400 28px Inter, sans-serif';
-    report.editorNotes.forEach((n) => { y = drawLines(c1, wrapLines(c1, `• ${n}`, CW), M, y, 42) + 18; });
-    y += 30;
-    c1.fillStyle = '#34d399'; c1.font = '800 36px Inter, sans-serif';
-    c1.fillText('Finalized Caption', M, y); y += 52;
-    c1.fillStyle = '#f8fafc'; c1.font = '500 28px Inter, sans-serif';
-    drawLines(c1, wrapLines(c1, state.finalCaption || 'No caption finalized yet.', CW), M, y, 42);
-
-    const { jsPDF } = window.jspdf;
-    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-    pdf.addImage(p1.toDataURL('image/png'), 'PNG', 0, 0, 210, 297);
-    pdf.save('ScrollTest-AI-Adaptive-Audit.pdf');
-  });
-
-  on('downloadTrialDiagnosisPdfBtn', 'click', async () => {
-    if (!state.hasUploadedFile) { if ($('trialStepError')) { $('trialStepError').textContent = 'Attach your Trial Reel video first.'; $('trialStepError').hidden = false; } return; }
-    if ($('trialStepError')) $('trialStepError').hidden = true;
-    const btn = $('downloadTrialDiagnosisPdfBtn'), load = $('trialAnalyzeLoadingCard');
-    if (btn) btn.disabled = true;
-    if (load) { load.hidden = false; startLoadingFunFacts('trialAnalyzeFunFact'); }
-
-    const pastHistory = getCreatorLearningHistory();
-    let diagnosis = {
-      formatComparisonTag: pastHistory.length ? 'TRIAL COMPARISON' : 'FIRST TRIAL BASELINE',
-      headlineVerdict: state.trialSkipRate !== null && state.trialSkipRate > 60 ? 'High 3s Hook Drop-Off' : 'Strong Cold-Audience Hold',
-      formatComparisonSummary: 'Evaluated on cold-audience retention metrics.',
-      nextExperimentForCreator: 'Test a tighter opening cut on your next Trial Reel.'
-    };
-
-    try {
-      const response = await fetch(AI_SCANNER_WORKER_URL, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: 'trial_insights',
-          screenshots: [],
-          videoFrames: state.extractedFrames.slice(0, 6),
-          audioBase64: state.extractedAudioBase64,
-          skipRate: state.trialSkipRate,
-          watchSec: state.trialWatchSec,
-          duration: state.duration,
-          ratio: state.ratio,
-          detectedFormat: state.detectedFormatLabel,
-          videoContext: ($('trialStoryInput')?.value || state.videoStory || '').trim(),
-          pastLearnings: pastHistory.slice(0, 3)
-        })
-      });
-      if (response.ok) {
-        const data = await response.json();
-        if (data?.diagnosis) diagnosis = data.diagnosis;
-      }
-    } catch (_) {}
-
-    saveCreatorLearningEntry({
-      fileName: state.fileName,
-      format: diagnosis.detectedNewFormat || state.detectedFormatLabel,
-      storySummary: diagnosis.detectedNewStory || state.videoStory,
-      skipRate: state.trialSkipRate,
-      watchSec: state.trialWatchSec
-    });
-
-    if (window.jspdf?.jsPDF) {
-      const p1 = $('pdfPage1Canvas'), c1 = p1.getContext('2d');
-      const W = p1.width, H = p1.height, M = 128, CW = W - M * 2;
-      c1.fillStyle = '#06281e'; c1.fillRect(0, 0, W, H);
-      c1.fillStyle = '#34d399'; c1.font = '700 26px "JetBrains Mono", monospace';
-      c1.fillText('SCROLLTEST • TRIAL REEL INSIGHTS REPORT', M, 100);
-      c1.fillStyle = '#fff'; c1.font = '800 58px "Plus Jakarta Sans", sans-serif';
-      c1.fillText(diagnosis.headlineVerdict || 'Trial Insights Diagnosis', M, 200);
-      c1.fillStyle = '#d1fae5'; c1.font = '400 28px Inter, sans-serif';
-      let y = drawLines(c1, wrapLines(c1, diagnosis.formatComparisonSummary || '', CW), M, 290, 42) + 40;
-      drawLines(c1, wrapLines(c1, `Next Experiment: ${diagnosis.nextExperimentForCreator || ''}`, CW), M, y, 42);
-      const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      pdf.addImage(p1.toDataURL('image/png'), 'PNG', 0, 0, 210, 297);
-      pdf.save('ScrollTest-Trial-Reel-Report.pdf');
-    }
-
-    stopLoadingFunFacts('', 'trialAnalyzeFunFact');
-    if (load) load.hidden = true;
-    if (btn) btn.disabled = false;
-  });
-
-  try {
-    const savedTheme = localStorage.getItem(THEME_KEY);
-    if (savedTheme) setTheme(savedTheme);
-
-    // Always land on the Introduction page (viewPreStep) first
-    showView('viewPreStep');
-
-    // Keep the topbar ready for returning users without forcing re-registration
-    const savedUser = getSavedUser();
-    if (savedUser && savedUser.email) {
-      const firstName = (savedUser.name || 'Creator').split(' ')[0];
-      if ($('userBadgeTag')) {
-        $('userBadgeTag').textContent = `Hi, ${firstName}`;
-        $('userBadgeTag').hidden = false;
-      }
-      if ($('topLoginBtn')) {
-        $('topLoginBtn').textContent = 'Log In';
-      }
-    }
-  } catch (_) {}
-})();
