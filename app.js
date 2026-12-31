@@ -932,10 +932,10 @@
   });
 
   on('finishRegToPreviewBtn', 'click', () => {
-  const savedUser = getSavedUser();
+    const savedUser = getSavedUser();
     if (savedUser && savedUser.email) {
-      const firstName = (savedUser.name || 'Creator').split(' ')[0];
-      if ($('userBadgeTag')) {
+    const firstName = (savedUser.name || 'Creator').split(' ')[0];
+    if ($('userBadgeTag')) {
         $('userBadgeTag').textContent = `Hi, ${firstName}`;
         $('userBadgeTag').hidden = false;
       }
